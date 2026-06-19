@@ -1,0 +1,13 @@
+import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {
+  images: {
+    domains: ['images.unsplash.com', 'i.pinimg.com'],
+    qualities: [40, 50, 60, 75],
+  },
+  experimental: {
+    optimizeCss: true,
+  },
+};
+
+export default nextConfig;
