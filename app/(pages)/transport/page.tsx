@@ -1,4 +1,4 @@
-import TransportComponent from "@/components/pages/Transport";
+import TransportComponent from "@/features/transport/Transport";
 
 export default function TransportPage() {
     return (

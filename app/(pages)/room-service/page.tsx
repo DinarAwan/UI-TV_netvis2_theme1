@@ -1,4 +1,4 @@
-import RoomServiceComponent from "@/components/pages/RoomService";
+import RoomServiceComponent from "@/features/room-service/RoomService";
 
 export default function RoomServicePage() {
     return (

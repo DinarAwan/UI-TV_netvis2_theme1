@@ -1,4 +1,4 @@
-import OffersContent from "@/components/pages/Offers";
+import OffersContent from "@/features/offers/Offers";
 
 export default function OffersPage() {
     return (

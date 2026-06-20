@@ -1,4 +1,4 @@
-import InternationalTimeContent from "@/components/pages/InternationalTime";
+import InternationalTimeContent from "@/features/international-time/InternationalTime";
 
 export default function InternationalTimePage() {
     return (

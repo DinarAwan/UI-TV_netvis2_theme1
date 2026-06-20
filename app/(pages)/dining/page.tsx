@@ -1,4 +1,4 @@
-import DiningContent from "@/components/pages/Dining";
+import DiningContent from "@/features/dining/Dining";
 
 export default function DiningPage() {
     return (
