@@ -1,8 +1,9 @@
 "use client"
+import { useDevice } from "@/providers/DeviceProvider";
 import Image from "next/image"
 import { useEffect, useState } from "react";
 export default function Header() {
-    // Set Time Now 
+    const device = useDevice();
     const [time, setTime] = useState("");
     useEffect(() => {
         const updateTime = () => {
@@ -22,7 +23,6 @@ export default function Header() {
         return () => clearInterval(interval);
     }, []);
 
-    // Set Date Now 
     const now = new Date();
 
     const day = now.toLocaleDateString("en-US", { weekday: "long" });
@@ -48,8 +48,7 @@ export default function Header() {
                             </div>
                         </div>
                         <div className="font-primary flex flex-col items-end justify-center border-r border-white/50 pr-[1vw] h-full">
-                            <p className="text-[1vw] leading-[100%]">Room</p>
-                            <p className="text-[1.4vw] font-medium">1001</p>
+                            <p className="text-[1.4vw] font-medium">{device?.room?.name}</p>
                         </div>
                         <div className="font-primary flex flex-col items-end justify-center border-r border-white/50 pr-[1vw] h-full">
                             <p className="text-[1vw] leading-[100%]">{day}</p>
