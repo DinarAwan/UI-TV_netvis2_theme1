@@ -4,19 +4,18 @@ import AdsButton from "@/components/main/AdsButton";
 import GmGreeting from "@/components/main/GmGreeting";
 import Image from "next/image";
 import { useDevice } from "@/providers/DeviceProvider";
+import { getValidImageUrlV2 } from "@/utils/getImageDriveUrl";
 
 export default function Home() {
-  const device = useDevice();
+  const ctx = useDevice();
+  const device = ctx?.device;
+  const getContent = ctx?.getContent;
 
-  // lang_id 13 = English, 14 = Indonesia
-  const getContent = (field: string, langId: number = 13) => {
-    return device?.profile?.object_contents?.find(
-      (c) => c.object_field === field && c.lang_id === langId
-    )?.object_value ?? null;
-  };
+  const greetingTitle = getContent?.("home_greeting_title");
+  const greetingText  = getContent?.("home_greeting_text");
+  const homeScreen    = getContent?.("home_screen");
+  const homeScrrenByDrive = getValidImageUrlV2(homeScreen);
 
-  const greetingTitle = getContent("home_greeting_title"); 
-  const greetingText  = getContent("home_greeting_text");  
   return (
     <>
       <GmGreeting />
@@ -24,7 +23,7 @@ export default function Home() {
       <section className="aspect-video w-full bg-gray-600 relative">
         <div className="w-full h-full bg-[#252525] relative z-1">
           <Image
-            src="https://images.unsplash.com/photo-1540541338287-41700207dee6?q=80&w=2670&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+            src={homeScrrenByDrive ?? "https://images.unsplash.com/photo-1540541338287-41700207dee6?q=80&w=2670&auto=format&fit=crop"}
             alt="Hero"
             fill
             className="object-cover"
@@ -36,14 +35,14 @@ export default function Home() {
               <div className="w-1/2">
                 <div className="text-white">
                   <p className="font-primary text-[3vw] mb-5 uppercase">
-                    {greetingTitle }
+                    {greetingTitle ?? device?.property?.name}
                   </p>
                   <p className="font-primary text-[1.4vw] font-light">
-                    {greetingText }
+                    {greetingText}
                   </p>
                 </div>
               </div>
-              <div className="w-1/2 flex flex-col items-end">
+              <div className="w-1/2 flex flex-col items-end -mt-7">
                 <div className="relative aspect-square w-[8vw] overflow-hidden rounded-[.5vw]">
                   <Image src="/images/qrcode-sample.png" alt="qrcode" fill className="object-cover" />
                 </div>

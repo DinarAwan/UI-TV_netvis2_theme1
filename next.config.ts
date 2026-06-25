@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   images: {
-    domains: ['images.unsplash.com', 'i.pinimg.com'],
+    domains: ['images.unsplash.com', 'i.pinimg.com', "drive.google.com"],
     qualities: [40, 50, 60, 75],
   },
   experimental: {
