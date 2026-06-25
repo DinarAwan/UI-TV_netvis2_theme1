@@ -7,9 +7,28 @@ import "swiper/css";
 import "swiper/css/pagination";
 import "swiper/css/navigation";
 import { Pagination, Navigation } from "swiper/modules";
+import { useDevice } from "@/providers/DeviceProvider";
+import { getValidImageUrlV2 } from "@/utils/getImageDriveUrl";
 
 export default function TransportComponent() {
     const [space, setSpace] = useState(0);
+    const ctx = useDevice();
+    const device = ctx?.device;
+    const getContent = ctx?.getContent;
+
+    const transportScreen = getContent?.("transport_screen");
+    const transportScrrenByDrive = getValidImageUrlV2(transportScreen);
+
+
+    const transportImage1 = getContent?.("transport_image1");
+    const transportImage1ByDrive = getValidImageUrlV2(transportImage1);
+
+    const transportImage2 = getContent?.("transport_image2");
+    const transportImage2ByDrive = getValidImageUrlV2(transportImage2)
+
+
+
+
 
     useEffect(() => {
         const updateSpace = () => {
@@ -22,12 +41,17 @@ export default function TransportComponent() {
 
         return () => window.removeEventListener("resize", updateSpace);
     }, []);
-    return (
+    return ( 
         <>
             <section className="aspect-video w-full bg-gray-600 relative">
                 {/* background  */}
                 <div className="w-full h-full bg-[#252525] relative z-1">
-                    <Image src="https://images.unsplash.com/photo-1762848202036-896bc308354e?q=80&w=2671&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Hero" fill className="object-cover" />
+                    <Image
+                     src={transportScrrenByDrive ?? "https://images.unsplash.com/photo-1762848202036-896bc308354e?q=80&w=2671&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" }
+                     alt="Hero" 
+                     fill 
+                     className="object-cover" 
+                    />
                 </div>
                 <div className="w-full h-full bg-[#252525]/70 absolute z-2 top-0 left-0 px-[5vw]">
                     <div className="relative top-0 left-0 w-full h-[60%] mt-[11vw]">
@@ -44,12 +68,20 @@ export default function TransportComponent() {
                         >
                             <SwiperSlide>
                                 <div className="w-full aspect-16/12 relative overflow-hidden rounded-[1vw]">
-                                    <Image src="/images/transport-promo.webp" alt="Images" fill className="object-cover z-1" />
+                                    <Image
+                                     src={transportImage1ByDrive  ?? "/images/transport-promo.webp" }
+                                     alt="Images" 
+                                     fill className="object-cover z-1" 
+                                    />
                                 </div>
                             </SwiperSlide>
                             <SwiperSlide>
                                 <div className="w-full aspect-16/12 relative overflow-hidden rounded-[1vw]">
-                                    <Image src="/images/transport-promo2.webp" alt="Images" fill className="object-cover z-1" />
+                                    <Image
+                                     src={transportImage2ByDrive  ?? "/images/transport-promo2.webp" }
+                                     alt="Images" fill 
+                                     className="object-cover z-1" 
+                                    />
                                 </div>
                             </SwiperSlide>
                             <SwiperSlide>

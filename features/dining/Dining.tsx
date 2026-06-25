@@ -7,9 +7,28 @@ import "swiper/css";
 import "swiper/css/pagination";
 import "swiper/css/navigation";
 import { Pagination, Navigation, Keyboard } from "swiper/modules";
+import { useDevice } from "@/providers/DeviceProvider";
+import { getValidImageUrlV2 } from "@/utils/getImageDriveUrl";
 
 export default function DiningContent() {
     const [space, setSpace] = useState(0);
+    const ctx = useDevice();
+    const device = ctx?.device;
+    const getContent = ctx?.getContent;
+
+    const hotelDiningScrren = getContent?.("dining_screen");
+    const hotelDiningScrrenByDrive = getValidImageUrlV2(hotelDiningScrren);
+
+    const diningTitle1 = getContent?.("dining_title1");
+    const diningText1 = getContent?.("dining_text1");
+    const diningHarga1 = getContent?.("dining_harga1");
+    const diningImage1 = getContent?.("dining_image1");
+    const diningImage1ByDrive = getValidImageUrlV2(diningImage1);
+
+
+
+
+
 
     useEffect(() => {
         const updateSpace = () => {
@@ -28,7 +47,7 @@ export default function DiningContent() {
             <section className="aspect-video w-full bg-gray-600 relative">
                 {/* background  */}
                 <div className="w-full h-full bg-[#252525] relative z-1">
-                    <Image src="https://images.unsplash.com/photo-1567745219000-b99afacf5ef6?q=80&w=2670&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Hero" fill className="object-cover" />
+                    <Image src={ hotelDiningScrrenByDrive ?? ""} alt="Hero" fill className="object-cover" />
                 </div>
                 {/* Inner Contect  */}
                 <div className="w-full h-full bg-[#252525]/70 absolute z-2 top-0 left-0 px-[5vw]">
@@ -49,21 +68,30 @@ export default function DiningContent() {
                         >
                             <SwiperSlide>
                                 <div className="w-full h-full! bg-white relative overflow-hidden rounded-[1vw]">
-                                    <Image src="https://images.unsplash.com/photo-1547928576-b822bc410bdf?q=80&w=1528&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Images" fill className="object-cover z-1" />
+                                    <Image
+                                     src={ diningImage1ByDrive ?? "https://images.unsplash.com/photo-1547928576-b822bc410bdf?q=80&w=1528&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" }
+                                     alt="Images" 
+                                     fill className="object-cover z-1" 
+                                    />
                                     <div className="w-full absolute bottom-0 font-primary z-2 px-[1vw] pb-[1.5vw] pt-[3vw] flex items-end justify-between bg-[linear-gradient(180deg,rgba(37,37,37,0)_0%,rgb(37_37_37/74%)_79%)]">
                                         <div className="w-[70%]">
-                                            <p className="text-white text-[1.5vw] leading-[120%] mb-[.5vw]">Spaghetti Polpette Classico</p>
-                                            <p className="text-white text-[.8vw] leading-[120%]">Tender spaghetti with homemade beef meatballs in rich tomato basil sauce, finished with parmesan.</p>
+                                            <p className="text-white text-[1.5vw] leading-[120%] mb-[.5vw]">{diningTitle1}</p>
+                                            <p className="text-white text-[.8vw] leading-[120%]">{diningText1}</p>
                                         </div>
                                         <div className="w-[25%] font-primary text-white text-[1.5vw] text-end">
-                                            <p className="leading-[100%]"><span className="text-[1vw]">IDR</span> 90K</p>
+                                            <p className="leading-[100%]"><span className="text-[1vw]">IDR</span> {diningHarga1}K</p>
                                         </div>
                                     </div>
                                 </div>
                             </SwiperSlide>
                             <SwiperSlide>
                                 <div className="w-full h-full! bg-white relative overflow-hidden rounded-[1vw]">
-                                    <Image src="https://images.unsplash.com/photo-1706650616334-97875fae8521?q=80&w=1530&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Images" fill className="object-cover z-1" />
+                                    <Image
+                                     src="https://images.unsplash.com/photo-1706650616334-97875fae8521?q=80&w=1530&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" 
+                                     alt="Images" 
+                                     fill 
+                                     className="object-cover z-1" 
+                                    />
                                     <div className="w-full absolute bottom-0 font-primary z-2 px-[1vw] pb-[1.5vw] pt-[3vw] flex items-end justify-between bg-[linear-gradient(180deg,rgba(37,37,37,0)_0%,rgb(37_37_37/74%)_79%)]">
                                         <div className="w-[70%]">
                                             <p className="text-white text-[1.5vw] leading-[120%] mb-[.5vw]">Black Angus Tenderloin Steak</p>

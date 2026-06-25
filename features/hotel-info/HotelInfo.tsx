@@ -7,8 +7,29 @@ import "swiper/css";
 import "swiper/css/pagination";
 import "swiper/css/navigation";
 import { Pagination, Navigation } from "swiper/modules";
+import { useDevice } from "@/providers/DeviceProvider";
+import { getValidImageUrlV2 } from "@/utils/getImageDriveUrl";
 
 export default function HotelInfoComponent() {
+
+    const ctx = useDevice();
+    const device = ctx?.device;
+    const getContent = ctx?.getContent;
+
+    const hotelInfoScreen = getContent?.("hotel_info_screen");
+    const hotelInfoScrrenByDrive = getValidImageUrlV2(hotelInfoScreen);
+
+    const overiviewTitle1 = getContent?.("overivie_title1");
+    const overiviewText1 = getContent?.("overiview_text1");
+    const overiviewImage1 = getContent?.("overiview_image1");
+    const overiviewImage1ByDrive = getValidImageUrlV2(overiviewImage1);
+
+    const overiviewTitle2 = getContent?.("overiview_title2");
+    const overiviewTesxt2 = getContent?.("overiview_text2");
+    const overiviewImage2 = getContent?.("overiview_image2");
+    const overiviewImage2ByDrive = getValidImageUrlV2(overiviewImage2)
+
+ 
 
     const [active, setActive] = useState("overview");
     const handleKeyActivate = (e: React.KeyboardEvent<HTMLButtonElement>, value: string) => {
@@ -108,16 +129,27 @@ export default function HotelInfoComponent() {
                                         >
                                             <SwiperSlide>
                                                 <div className="w-full h-full! bg-white relative overflow-hidden rounded-[1vw]">
-                                                    <Image src="https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?q=80&w=2670&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Images" fill className="object-cover z-1" />
+                                                    <Image src={overiviewImage1ByDrive ?? ""} alt="Images" fill className="object-cover z-1" />
                                                     <div className="w-full absolute bottom-0 font-primary z-2 p-[1vw] h-[30%] flex items-end bg-[linear-gradient(180deg,rgba(37,37,37,0)_0%,rgb(37_37_37/74%)_79%)]">
                                                         <div className="w-1/2">
-                                                            <p className="text-white text-[1.5vw]">Overview</p>
-                                                            <p className="text-white text-[.8vw]">Lorem ipsum dolor sit amet consectetur adipisicing elit. Nam reprehenderit possimus reiciendis, enim labore blanditiis ratione fuga similique id vitae.</p>
+                                                            <p className="text-white text-[1.5vw]">{overiviewTitle1}</p>
+                                                            <p className="text-white text-[.8vw]">{overiviewText1}</p>
                                                         </div>
                                                     </div>
                                                 </div>
                                             </SwiperSlide>
                                             <SwiperSlide>
+                                                <div className="w-full h-full! bg-white relative overflow-hidden rounded-[1vw]">
+                                                    <Image src={overiviewImage2ByDrive ?? "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?q=80&w=2670&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"} alt="Images" fill className="object-cover z-1" />
+                                                    <div className="w-full absolute bottom-0 font-primary z-2 p-[1vw] h-[30%] flex items-end bg-[linear-gradient(180deg,rgba(37,37,37,0)_0%,rgb(37_37_37/74%)_79%)]">
+                                                        <div className="w-1/2">
+                                                            <p className="text-white text-[1.5vw]">{overiviewTitle2}</p>
+                                                            <p className="text-white text-[.8vw]">{overiviewTesxt2}</p>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </SwiperSlide>
+                                            {/* <SwiperSlide>
                                                 <div className="w-full h-full! bg-white relative overflow-hidden rounded-[1vw]">
                                                     <Image src="https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?q=80&w=2670&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Images" fill className="object-cover z-1" />
                                                     <div className="w-full absolute bottom-0 font-primary z-2 p-[1vw] h-[30%] flex items-end bg-[linear-gradient(180deg,rgba(37,37,37,0)_0%,rgb(37_37_37/74%)_79%)]">
@@ -127,18 +159,7 @@ export default function HotelInfoComponent() {
                                                         </div>
                                                     </div>
                                                 </div>
-                                            </SwiperSlide>
-                                            <SwiperSlide>
-                                                <div className="w-full h-full! bg-white relative overflow-hidden rounded-[1vw]">
-                                                    <Image src="https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?q=80&w=2670&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Images" fill className="object-cover z-1" />
-                                                    <div className="w-full absolute bottom-0 font-primary z-2 p-[1vw] h-[30%] flex items-end bg-[linear-gradient(180deg,rgba(37,37,37,0)_0%,rgb(37_37_37/74%)_79%)]">
-                                                        <div className="w-1/2">
-                                                            <p className="text-white text-[1.5vw]">Overview</p>
-                                                            <p className="text-white text-[.8vw]">Lorem ipsum dolor sit amet consectetur adipisicing elit. Nam reprehenderit possimus reiciendis, enim labore blanditiis ratione fuga similique id vitae.</p>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </SwiperSlide>
+                                            </SwiperSlide> */}
                                         </Swiper>
                                         <div className="absolute bottom-[8%] right-[4%] z-30 flex justify-end gap-[1vw]">
                                             <button className="btn-prev-img border-[.15vw] border-white p-[.8vw] fill-white rounded-[.5vw] transition-all duration-300 hover:bg-white hover:fill-black [&.swiper-button-disabled]:opacity-30 [&.swiper-button-disabled]:pointer-events-none">

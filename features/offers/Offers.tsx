@@ -7,9 +7,25 @@ import "swiper/css";
 import "swiper/css/pagination";
 import "swiper/css/navigation";
 import { Pagination, Navigation } from "swiper/modules";
+import { useDevice } from "@/providers/DeviceProvider";
+import { getValidImageUrlV2 } from "@/utils/getImageDriveUrl";
 
 export default function OffersContent() {
     const [space, setSpace] = useState(0);
+    const ctx = useDevice();
+    const device = ctx?.device;
+    const getContent = ctx?.getContent;
+
+    const offersScreen = getContent?.("offers_screen");
+    const offersScrrenByDrive = getValidImageUrlV2(offersScreen);
+
+
+    const offersImage1 = getContent?.("offers_image1");
+    const offersImage1ByDrive = getValidImageUrlV2(offersImage1);
+
+    const offerstImage2 = getContent?.("offers_image2");
+    const offersImage2ByDrive = getValidImageUrlV2(offerstImage2)
+    
 
     useEffect(() => {
         const updateSpace = () => {
@@ -28,7 +44,7 @@ export default function OffersContent() {
             <section className="aspect-video w-full bg-gray-600 relative">
                 {/* background  */}
                 <div className="w-full h-full bg-[#252525] relative z-1">
-                    <Image src="https://images.unsplash.com/photo-1762848202036-896bc308354e?q=80&w=2671&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Hero" fill className="object-cover" />
+                    <Image src={offersScrrenByDrive ?? "https://images.unsplash.com/photo-1762848202036-896bc308354e?q=80&w=2671&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"} alt="Hero" fill className="object-cover" />
                 </div>
                 <div className="w-full h-full bg-[#252525]/70 absolute z-2 top-0 left-0 px-[5vw]">
                     <div className="relative top-0 left-0 w-full h-[60%] mt-[11vw]">
@@ -45,12 +61,12 @@ export default function OffersContent() {
                         >
                             <SwiperSlide>
                                 <div className="w-full aspect-16/12 relative overflow-hidden rounded-[1vw]">
-                                    <Image src="/images/spa-promo.webp" alt="Images" fill className="object-cover z-1" />
+                                    <Image src={offersImage1ByDrive ?? "/images/spa-promo.webp"} alt="Images" fill className="object-cover z-1" />
                                 </div>
                             </SwiperSlide>
                             <SwiperSlide>
                                 <div className="w-full aspect-16/12 relative overflow-hidden rounded-[1vw]">
-                                    <Image src="/images/spa-promo.webp" alt="Images" fill className="object-cover z-1" />
+                                    <Image src={offersImage2ByDrive ?? "/images/spa-promo.webp"} alt="Images" fill className="object-cover z-1" />
                                 </div>
                             </SwiperSlide>
                             <SwiperSlide>
