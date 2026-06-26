@@ -1,10 +1,24 @@
 "use client";
+import { useDevice } from "@/providers/DeviceProvider";
+import { getValidImageUrlV2 } from "@/utils/getImageDriveUrl";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 
 export default function GmGreeting() {
     const [isOpen, setIsOpen] = useState(false);
     const [mounted, setMounted] = useState(false);
+      const ctx = useDevice();
+  const device = ctx?.device;
+  const getContent = ctx?.getContent;
+
+  const greetingTitle = getContent?.("greeting_title");
+  const greetingText1  = getContent?.("greeting_text_1");
+  const greetingText2  = getContent?.("greeting_text_2");
+  const gmName  = getContent?.("gm_name");
+  const department  = getContent?.("department");
+  const gmImage   = getContent?.("gm_image");
+  const gmImageByDrive = getValidImageUrlV2(gmImage);
+
 
     // Show popup on mount
     useEffect(() => {
@@ -86,15 +100,15 @@ export default function GmGreeting() {
                             </div>
                             <div className="w-1/2 h-full bg-white p-[2vw] flex items-center">
                                 <div className="font-primary">
-                                    <p className="text-[1.2vw] mb-[1vw]">Dear Valued Guest</p>
-                                    <p className="text-[1vw] leading-[120%] mb-[1vw]">Lorem ipsum dolor sit amet consectetur adipisicing elit. Similique pariatur in hic fugit quae dicta iste rem aut accusamus culpa.</p>
-                                    <p className="text-[1vw] leading-[120%]">Lorem ipsum dolor sit amet consectetur adipisicing elit. Similique pariatur in hic fugit quae dicta iste rem aut accusamus culpa ex, ipsum aspernatur sunt qui accusantium voluptatum laudantium earum maiores soluta iure repudiandae. Eveniet sunt nemo suscipit ad, temporibus magni voluptas accusamus.</p>
+                                    <p className="text-[1.2vw] mb-[1vw]">{greetingTitle}</p>
+                                    <p className="text-[1vw] leading-[120%] mb-[1vw]">{greetingText1}</p>
+                                    <p className="text-[1vw] leading-[120%]">{greetingText2}</p>
                                     <div className="mt-[2vw]">
                                         <div className="relative w-[10vw] h-[5vw]">
                                             <Image src="/images/ttd.webp" alt="Signature" fill className="object-contain" />
                                         </div>
-                                        <p className="text-[1.2vw]">Yoga Ekatanaya</p>
-                                        <p className="text-[1vw] leading-[120%]">General Manager</p>
+                                        <p className="text-[1.2vw]">{gmName}</p>
+                                        <p className="text-[1vw] leading-[120%]">{department}</p>
                                     </div>
                                 </div>
                             </div>

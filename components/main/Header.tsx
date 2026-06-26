@@ -17,6 +17,10 @@ export default function Header() {
 
     const [time, setTime] = useState("");
 
+    const hasMultiLang = device?.profile?.object_profiles?.some(
+    (p: any) => p.multi_lang === 1
+    ) ?? false;
+
     useEffect(() => {
         const updateTime = () => {
             const now = new Date();
@@ -89,14 +93,14 @@ export default function Header() {
                         </div>
 
                         {/* Time */}
-                        <div>
+                        <div className="border-r border-white/50 pr-[1vw] h-full flex items-center">
                             <p className="font-secondary font-medium text-[2.5vw]">{time}</p>
                         </div>
                         {/* Language Selector */}
-                        {langs.length > 0 && (
+                        {langs.length > 0 && hasMultiLang &&(
                             <div
                                 ref={dropdownRef}
-                                className="font-primary flex flex-col items-end justify-center border-r border-white/50 pr-[1vw] h-full relative"
+                                className="font-primary flex flex-col items-end justify-center pr-[1vw] h-full relative"
                             >
                                 <button
                                     onClick={() => setShowLangDropdown((prev) => !prev)}
