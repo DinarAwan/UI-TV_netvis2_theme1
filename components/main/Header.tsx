@@ -8,6 +8,11 @@ export default function Header() {
     const device = ctx?.device;
     const activeLangId = ctx?.activeLangId;
     const setActiveLangId = ctx?.setActiveLangId;
+    const [weather, setWeather] =useState<{
+    city: string;
+    temp: number;
+    icon: string;
+} | null>(null);
 
     const langs = device?.property?.langs ?? [];
     const activeLang = langs.find((l: any) => l.id === activeLangId);
@@ -20,6 +25,41 @@ export default function Header() {
     const hasMultiLang = device?.profile?.object_profiles?.some(
     (p: any) => p.multi_lang === 1
     ) ?? false;
+
+    const lat = Number(device?.property?.latitude);
+    const long = Number(device?.property?.longitude);
+
+    const fetchWeather = async () => {
+        if (!lat || !long) return;
+
+        try {
+            const params = new URLSearchParams({
+                latitude: lat.toString(),
+                longitude: long.toString(),
+                unit: "metric",
+                refresh: "false",
+            });
+            const res = await fetch(`${process.env.NEXT_PUBLIC_TV_API_URL}/tv/weather?${params}`);
+            if (!res.ok) throw new Error("Failed to fetch weather");
+            const json = await res.json();
+            console.log("Ini response : ",json)
+            setWeather({
+                city: json.data.name,
+                temp: Math.round(json.data.main.temp),
+                icon: json.data.weather[0].icon,
+            });
+        } catch (err) {
+            console.error(err);
+        }
+    };
+
+    useEffect(() => {
+        fetchWeather();
+
+        const interval = setInterval(fetchWeather, 30 * 60 * 1000);
+
+        return () => clearInterval(interval);
+    }, [lat, long]);
 
     useEffect(() => {
         const updateTime = () => {
@@ -55,6 +95,7 @@ export default function Header() {
         year: "numeric",
     });
 
+    const weatherIcon = weather ? `https://openweathermap.org/img/wn/${weather.icon}@2x.png` : "-";
     return (
         <>
             <header className="fixed top-0 left-0 w-full h-[9vw] z-50 py-[3vw]">
@@ -69,16 +110,25 @@ export default function Header() {
                     </div>
                     <div className="w-[50%] text-white flex justify-end items-center gap-[1.5vw] h-full">
 
-                        {/* Weather */}
-                        <div className="font-primary flex flex-col items-end justify-center border-r border-white/50 pr-[1vw] h-full">
-                            <p className="text-[1vw]">Kuta, Bali</p>
-                            <div className="flex items-end gap-1">
-                                <svg xmlns="http://www.w3.org/2000/svg" className="w-[2.5vw] h-[2.5vw] fill-white" viewBox="0 0 256 256">
-                                    <path d="M158.66,196.44l-32,48a8,8,0,1,1-13.32-8.88l32-48a8,8,0,0,1,13.32,8.88ZM231.87,87.55a76,76,0,0,0-151.78.73A8.18,8.18,0,0,1,72,96l-.6,0A8.14,8.14,0,0,1,64,87.39a92.48,92.48,0,0,1,2.33-16.51,4,4,0,0,0-5-4.78A52.09,52.09,0,0,0,24,116.36C24.2,145.07,48.12,168,76.84,168h36.21L89.34,203.56a8,8,0,0,0,13.32,8.88L132.28,168H156A76.08,76.08,0,0,0,231.87,87.55Z" />
-                                </svg>
-                                <p className="text-[1.5vw]">28&deg;</p>
-                            </div>
+                      {/* Weather */}
+                    <div className="font-primary flex flex-col items-end justify-center border-r border-white/50 pr-[1vw] h-full">
+                        <p className="text-[1vw]">
+                            {weather?.city ?? "Loading..."}
+                        </p>
+                        <div className="flex items-center gap-[.4vw]">
+                            {weather && (
+                                <Image
+                                    src={weatherIcon}
+                                    alt="Weather"
+                                    width={40}
+                                    height={40}
+                                />
+                            )}
+                            <p className="text-[1.5vw]">
+                                {weather ? `${weather.temp}°` : "--°"}
+                            </p>
                         </div>
+                    </div>
 
                         {/* Room */}
                         <div className="font-primary flex flex-col items-end justify-center border-r border-white/50 pr-[1vw] h-full">
