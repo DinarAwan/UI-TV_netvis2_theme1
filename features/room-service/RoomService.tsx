@@ -98,7 +98,7 @@ export default function RoomServiceComponent() {
                                             </div>
                                             <div className="flex flex-col">
 
-                                                {/* <div className="py-[1vw]">
+                                                <div className="py-[1vw]">
                                                     <div>
                                                         <div className="flex gap-[1vw] items-end">
                                                             <div className="text-green-500 fill-green-500 uppercase bg-green-500/20 inline-flex items-center gap-[.5vw] px-[1.8vw] py-[.5vw] text-[1vw]">
@@ -111,7 +111,7 @@ export default function RoomServiceComponent() {
                                                             <p>Lorem ipsum dolor sit amet, consectetur adipisicing elit. Mollitia, quam quo at repellendus similique nisi dolorum ipsum ut sed consequuntur!</p>
                                                         </div>
                                                     </div>
-                                                </div> */}
+                                                </div>
                                             </div>
                                         </div>
                                     </SwiperSlide>
@@ -156,7 +156,7 @@ export default function RoomServiceComponent() {
                                             </div>
                                         </div>
                                     </SwiperSlide>
-                                    {/* <SwiperSlide>
+                                    <SwiperSlide>
                                         <div className="w-full max-h-[80%] overflow-y-scroll relative bg-white p-[1vw] font-primary rounded-[1vw]">
                                             <div className="p-[1vw] border-b-[.2vw] border-[#252525]/20 flex justify-between items-center">
                                                 <div className="flex text-[1vw] gap-[.8vw] items-end">
@@ -212,7 +212,7 @@ export default function RoomServiceComponent() {
                                                 </div>
                                             </div>
                                         </div>
-                                    </SwiperSlide> */}
+                                    </SwiperSlide>
                                 </Swiper>
                                 <div className="absolute bottom-0 left-0 z-40 flex justify-end gap-[.5vw]">
                                     <button className="btn-prev-img border-[.15vw] p-[.8vw] fill-black bg-white rounded-[.5vw] transition-all duration-300 hover:bg-white hover:fill-black [&.swiper-button-disabled]:opacity-30 [&.swiper-button-disabled]:pointer-events-none">

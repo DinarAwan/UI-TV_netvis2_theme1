@@ -26,6 +26,7 @@ export default function Header() {
     (p: any) => p.multi_lang === 1
     ) ?? false;
 
+    //weather
     const lat = Number(device?.property?.latitude);
     const long = Number(device?.property?.longitude);
 
@@ -61,6 +62,7 @@ export default function Header() {
         return () => clearInterval(interval);
     }, [lat, long]);
 
+    //waktu
     useEffect(() => {
         const updateTime = () => {
             const now = new Date();
