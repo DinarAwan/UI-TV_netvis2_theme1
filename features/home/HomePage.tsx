@@ -42,7 +42,7 @@ export default function Home() {
                   </p>
                 </div>
               </div>
-              <div className="w-1/2 flex flex-col items-end -mt-7">
+              <div className="w-1/2 flex flex-col items-end">
                 <div className="relative aspect-square w-[8vw] overflow-hidden rounded-[.5vw]">
                   <Image src="/images/qrcode-sample.png" alt="qrcode" fill className="object-cover" />
                 </div>
