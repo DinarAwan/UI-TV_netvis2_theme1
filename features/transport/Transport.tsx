@@ -23,6 +23,7 @@ export default function TransportComponent() {
     const transportScreen = getContent?.("transport_screen");
     const transportScreenByDrive = getValidImageUrlV2(transportScreen);
 
+    //filter berdasarkan langs yang aktif
     const objectContents = (device?.profile?.object_contents ?? []).filter(
         (item: any) => item.lang_id === activeLangId
     );
