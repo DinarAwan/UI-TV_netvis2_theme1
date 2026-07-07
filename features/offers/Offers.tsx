@@ -35,7 +35,7 @@ export default function OffersContent() {
 
     const offersItems = offersContents.reduce(
         (acc: Record<string, OffersItem>, item: any) => {
-            const match = item.object_field.match(/^offers_(image)(\d+)$/);
+            const match = item.object_field.match(/^offers_(image)_(\d+)$/);
             if (!match) return acc;
             const [, type, index] = match;
             if (!acc[index]) acc[index] = { image: "" };

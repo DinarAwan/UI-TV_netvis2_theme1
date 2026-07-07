@@ -37,6 +37,9 @@ type AroundUs = {
 type Galery = {
     image: string;
 }
+type Policy = {
+    image: string;
+}
 
 
 
@@ -57,12 +60,12 @@ export default function HotelInfoComponent() {
 
     // ── Overview
     const overviewContents = objectContents.filter((item: any) =>
-        item.object_field.startsWith("overiview_")
+        item.object_field.startsWith("overview_")
     );
 
    const overviewSlides = overviewContents.reduce(
     (acc: Record<string, OverviewSlide>, item: any) => {
-        const match = item.object_field.match(/^overiview_(title|text|image)(\d+)$/);
+        const match = item.object_field.match(/^overview_(title|text|image)_(\d+)$/);
         if (!match) return acc;
         const [, type, index] = match;
         if (!acc[index]) acc[index] = { title: "", text: "", image: "" };
@@ -157,6 +160,28 @@ export default function HotelInfoComponent() {
         .sort(([a], [b]) => Number(a) - Number(b))
         .map(([, value]) => value as Galery);
 
+
+    // ── Hotel Policy
+     const PolicyContents = objectContents.filter((item: any) =>
+        item.object_field.startsWith("policies_")
+    );
+
+    const hotelPolicy = PolicyContents.reduce(
+        (acc: Record<string, Policy>, item: any) => {
+            const match = item.object_field.match(/^policies_(image)_(\d+)$/);
+            if (!match) return acc;
+            const [, type, index] = match;
+            if (!acc[index]) acc[index] = {  image: "" };
+            acc[index][type as keyof Policy] = item.object_value;
+            return acc;
+        },
+        {} as Record<string, Policy>
+    );
+    const policyData: Policy[] = Object.entries(hotelPolicy)
+        .sort(([a], [b]) => Number(a) - Number(b))
+        .map(([, value]) => value as Policy);
+
+
     // ── Tab state ─────
     const [active, setActive] = useState("overview");
     const handleKeyActivate = (e: React.KeyboardEvent<HTMLButtonElement>, value: string) => {
@@ -165,6 +190,14 @@ export default function HotelInfoComponent() {
             setActive(value);
         }
     };
+
+
+    const menu1 = getContent?.("hotel-info_menu_overview");
+    const menu2 = getContent?.("hotel-info_menu_facilities");
+    const menu3 = getContent?.("hotel-info_menu_accommodations");
+    const menu4 = getContent?.("hotel-info_menu_policies");
+    const menu5 = getContent?.("hotel-info_menu_around-us");
+    const menu6 = getContent?.("hotel-info_menu_gallery");
     return (
         <>
             <section className="aspect-video w-full bg-gray-600 relative">
@@ -186,7 +219,7 @@ export default function HotelInfoComponent() {
                                             focus-visible:outline-none focus-visible:ring-[.2vw] focus-visible:ring-[#252525]
                                             ${active === "overview" ? "bg-[#252525] text-white" : "border-[#252525]/50"}`
                                         }>
-                                        Overview
+                                        {menu1}
                                     </button>
                                     <button
                                         type="button"
@@ -196,7 +229,7 @@ export default function HotelInfoComponent() {
                                             focus-visible:outline-none focus-visible:ring-[.2vw] focus-visible:ring-[#252525]
                                             ${active === "hotel-facilities" ? "bg-[#252525] text-white" : "border-[#252525]/50"}`
                                         }>
-                                        Hotel Facilities
+                                        {menu2}
                                     </button>
                                     <button
                                         type="button"
@@ -206,7 +239,7 @@ export default function HotelInfoComponent() {
                                             focus-visible:outline-none focus-visible:ring-[.2vw] focus-visible:ring-[#252525]
                                             ${active === "accommodations" ? "bg-[#252525] text-white" : "border-[#252525]/50"}`
                                         }>
-                                        Accommodations
+                                        {menu3}
                                     </button>
                                     <button
                                         type="button"
@@ -216,7 +249,7 @@ export default function HotelInfoComponent() {
                                             focus-visible:outline-none focus-visible:ring-[.2vw] focus-visible:ring-[#252525]
                                             ${active === "policies" ? "bg-[#252525] text-white" : "border-[#252525]/50"}`
                                         }>
-                                        Policies
+                                        {menu4}
                                     </button>
                                     <button
                                         type="button"
@@ -226,7 +259,7 @@ export default function HotelInfoComponent() {
                                             focus-visible:outline-none focus-visible:ring-[.2vw] focus-visible:ring-[#252525]
                                             ${active === "around-us" ? "bg-[#252525] text-white" : "border-[#252525]/50"}`
                                         }>
-                                        Around Us
+                                        {menu5}
                                     </button>
                                     <button
                                         type="button"
@@ -236,7 +269,7 @@ export default function HotelInfoComponent() {
                                             focus-visible:outline-none focus-visible:ring-[.2vw] focus-visible:ring-[#252525]
                                             ${active === "gallery" ? "bg-[#252525] text-white" : "border-[#252525]/50"}`
                                         }>
-                                        Gallery
+                                        {menu6}
                                     </button>
                                 </div>
                             </div>
@@ -374,7 +407,7 @@ export default function HotelInfoComponent() {
                                             <SwiperSlide key={index}>
                                                 <div className="w-full h-full! bg-white relative overflow-hidden rounded-[1vw]">
                                                     <Image src={getValidImageUrlV2(item.image) ?? ""} alt="Images" fill className="object-cover object-center z-1" />
-                                                    <div className="w-full absolute bottom-0 font-primary z-2 p-[1vw] h-[40%] flex items-end bg-[linear-gradient(180deg,rgba(37,37,37,0)_0%,rgb(37_37_37/74%)_79%)]">
+                                                    {/* <div className="w-full absolute bottom-0 font-primary z-2 p-[1vw] h-[40%] flex items-end bg-[linear-gradient(180deg,rgba(37,37,37,0)_0%,rgb(37_37_37/74%)_79%)]">
                                                         <div className="w-[80%] ps-[1vw]">
                                                             <p className="text-white text-[1.5vw] uppercase mb-[1vw] inline-block after:content-[''] after:block after:w-[50%] after:h-[.1vw] after:bg-white after:mt-[.5vw]">Standart Room</p>
                                                             <ul className="flex items-center gap-[1.5vw] mb-[1vw]">
@@ -396,7 +429,7 @@ export default function HotelInfoComponent() {
                                                                 </li>
                                                             </ul>
                                                         </div>
-                                                    </div>
+                                                    </div> */}
                                                 </div>
                                             </SwiperSlide>                                              
                                             ))}
@@ -437,7 +470,15 @@ export default function HotelInfoComponent() {
                                             speed={1000}
                                             className="mySwiper h-full! rounded-[1vw]"
                                         >
-                                            <SwiperSlide>
+
+                                            {policyData.map((item, index) => (
+                                            <SwiperSlide key={index}>
+                                                <div className="w-full h-full! bg-white relative overflow-hidden rounded-[1vw]">
+                                                    <Image src={getValidImageUrlV2(item.image) ?? "https://images.unsplash.com/photo-1529316275402-0462fcc4abd6?q=80&w=1471&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"} alt="Images" fill className="object-cover object-center z-1" />
+                                                </div>
+                                            </SwiperSlide>
+                                            ))}
+                                            {/* <SwiperSlide>
                                                 <div className="w-full h-full! bg-white relative overflow-hidden rounded-[1vw]">
                                                     <Image src="https://images.unsplash.com/photo-1553369728-15ec6971afaf?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Images" fill className="object-cover object-center z-1" />
                                                     <div className="w-full absolute bottom-0 font-primary z-2 px-[1vw] pb-[1vw] pt-[3vw] flex items-end bg-[linear-gradient(180deg,rgba(37,37,37,0)_0%,rgb(37_37_37/74%)_79%)]">
@@ -452,41 +493,7 @@ export default function HotelInfoComponent() {
                                                         </div>
                                                     </div>
                                                 </div>
-                                            </SwiperSlide>
-                                            <SwiperSlide>
-                                                <div className="w-full h-full! bg-white relative overflow-hidden rounded-[1vw]">
-                                                    <Image src="https://images.unsplash.com/photo-1570039227212-8f057f4751e4?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Images" fill className="object-cover object-center z-1" />
-                                                    <div className="w-full absolute bottom-0 font-primary z-2 px-[1vw] pb-[1vw] pt-[3vw] flex items-end bg-[linear-gradient(180deg,rgba(37,37,37,0)_0%,rgb(37_37_37/74%)_79%)]">
-                                                        <div className="w-1/2">
-                                                            <p className="text-white text-[1.5vw] uppercase">No Smoking Policy</p>
-                                                            {/* <p className="text-white text-[1.2vw]">Check-in: from 02.00 PM | Check-out: until 12.00 PM</p> */}
-                                                            <ul className="text-white text-[.8vw] mt-[.5vw] list-disc ml-[1vw]">
-                                                                <li>All rooms are strictly non-smoking.</li>
-                                                                <li>Smoking is permitted only in designated outdoor areas.</li>
-                                                                <li>A cleaning fee will be charged for smoking inside the room.</li>
-                                                                <li>Please help us maintain a fresh and comfortable environment for all guests.</li>
-                                                            </ul>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </SwiperSlide>
-                                            <SwiperSlide>
-                                                <div className="w-full h-full! bg-white relative overflow-hidden rounded-[1vw]">
-                                                    <Image src="https://images.unsplash.com/photo-1585257546151-78041a410c25?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Images" fill className="object-cover object-center z-1" />
-                                                    <div className="w-full absolute bottom-0 font-primary z-2 px-[1vw] pb-[1vw] pt-[3vw] flex items-end bg-[linear-gradient(180deg,rgba(37,37,37,0)_0%,rgb(37_37_37/74%)_79%)]">
-                                                        <div className="w-1/2">
-                                                            <p className="text-white text-[1.5vw] uppercase">Safety & Guest Conduct Policy</p>
-                                                            {/* <p className="text-white text-[1.2vw]">Check-in: from 02.00 PM | Check-out: until 12.00 PM</p> */}
-                                                            <ul className="text-white text-[.8vw] mt-[.5vw] list-disc ml-[1vw]">
-                                                                <li>Quiet hours are from 10:00 PM to 7:00 AM.</li>
-                                                                <li>Guests are responsible for any damage caused during their stay.</li>
-                                                                <li>Please keep personal belongings secured at all times.</li>
-                                                                <li>The hotel is not responsible for lost or unattended items.</li>
-                                                            </ul>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </SwiperSlide>
+                                            </SwiperSlide> */}
                                         </Swiper>
                                         <div className="absolute bottom-[8%] right-[4%] z-30 flex justify-end gap-[1vw]">
                                             <button className="btn-prev-img border-[.15vw] border-white p-[.8vw] fill-white rounded-[.5vw] transition-all duration-300 hover:bg-white hover:fill-black [&.swiper-button-disabled]:opacity-30 [&.swiper-button-disabled]:pointer-events-none">

@@ -38,7 +38,7 @@ export default function DiningContent() {
 
     const diningItems = diningContents.reduce(
         (acc: Record<string, DiningItem>, item: any) => {
-            const match = item.object_field.match(/^dining_(title|text|harga|image)(\d+)$/);
+            const match = item.object_field.match(/^dining_(title|text|harga|image)_(\d+)$/);
             if (!match) return acc;
             const [, type, index] = match;
             if (!acc[index]) acc[index] = { title: "", text: "", harga: "", image: "" };
@@ -99,7 +99,7 @@ export default function DiningContent() {
                                             fill
                                             className="object-cover z-[1]"
                                         />
-                                        <div className="w-full absolute bottom-0 font-primary z-[2] px-[1vw] pb-[1.5vw] pt-[3vw] flex items-end justify-between bg-[linear-gradient(180deg,rgba(37,37,37,0)_0%,rgb(37_37_37/74%)_79%)]">
+                                        {/* <div className="w-full absolute bottom-0 font-primary z-[2] px-[1vw] pb-[1.5vw] pt-[3vw] flex items-end justify-between bg-[linear-gradient(180deg,rgba(37,37,37,0)_0%,rgb(37_37_37/74%)_79%)]">
                                             <div className="w-[70%]">
                                                 <p className="text-white text-[1.5vw] leading-[120%] mb-[.5vw]">
                                                     {item.title}
@@ -113,7 +113,7 @@ export default function DiningContent() {
                                                     <span className="text-[1vw]">IDR</span> {item.harga}K
                                                 </p>
                                             </div>
-                                        </div>
+                                        </div> */}
                                     </div>
                                 </SwiperSlide>
                             ))}

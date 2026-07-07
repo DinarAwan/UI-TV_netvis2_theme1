@@ -35,7 +35,7 @@ export default function TransportComponent() {
 
     const transportItems = transportContents.reduce(
         (acc: Record<string, TransportItem>, item: any) => {
-            const match = item.object_field.match(/^transport_(image)(\d+)$/);
+            const match = item.object_field.match(/^transport_(image)_(\d+)$/);
             if (!match) return acc;
             const [, type, index] = match;
             if (!acc[index]) acc[index] = { image: "" };

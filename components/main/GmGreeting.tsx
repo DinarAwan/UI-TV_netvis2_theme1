@@ -95,7 +95,7 @@ export default function GmGreeting() {
                         <div className="flex w-full h-[90%] rounded-[.5vw] overflow-hidden">
                             <div className="w-1/2 h-full">
                                 <div className="w-full h-full relative">
-                                    <Image src="https://images.unsplash.com/photo-1560250097-0b93528c311a?q=80&w=687&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="GM" fill className="object-cover object-center" />
+                                    <Image src={gmImageByDrive ?? "https://images.unsplash.com/photo-1560250097-0b93528c311a?q=80&w=687&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"} alt="GM" fill className="object-cover object-center" />
                                 </div>
                             </div>
                             <div className="w-1/2 h-full bg-white p-[2vw] flex items-center">
