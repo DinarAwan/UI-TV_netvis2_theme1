@@ -30,37 +30,34 @@ export default function Header() {
     const lat = Number(device?.property?.latitude);
     const long = Number(device?.property?.longitude);
 
-    const fetchWeather = async () => {
-        if (!lat || !long) return;
+    const fetchWeather = async (forceRefresh = false) => {
+    if (!lat || !long) return;
 
-        try {
-            const params = new URLSearchParams({
-                latitude: lat.toString(),
-                longitude: long.toString(),
-                unit: "metric",
-                refresh: "false",
-            });
-            const res = await fetch(`${process.env.NEXT_PUBLIC_TV_API_URL}/tv/weather?${params}`);
-            if (!res.ok) throw new Error("Failed to fetch weather");
-            const json = await res.json();
-            console.log("Ini response : ",json)
-            setWeather({
-                city: json.data.name,
-                temp: Math.round(json.data.main.temp),
-                icon: json.data.weather[0].icon,
-            });
-        } catch (err) {
-            console.error(err);
-        }
-    };
+    try {
+        const params = new URLSearchParams({
+            latitude: lat.toString(),
+            longitude: long.toString(),
+            unit: "metric",
+            refresh: forceRefresh ? "true" : "false",
+        });
+        const res = await fetch(`${process.env.NEXT_PUBLIC_TV_API_URL}/tv/weather?${params}`);
+        if (!res.ok) throw new Error("Failed to fetch weather");
+        const json = await res.json();
+        setWeather({
+            city: json.data.name,
+            temp: Math.round(json.data.main.temp),
+            icon: json.data.weather[0].icon,
+        });
+    } catch (err) {
+        console.error(err);
+    }
+};
 
-    useEffect(() => {
-        fetchWeather();
-
-        const interval = setInterval(fetchWeather, 30 * 60 * 1000);
-
-        return () => clearInterval(interval);
-    }, [lat, long]);
+useEffect(() => {
+    fetchWeather(false); 
+    const interval = setInterval(() => fetchWeather(false), 30 * 60 * 1000);
+    return () => clearInterval(interval);
+}, [lat, long]);
 
     //waktu
     useEffect(() => {
