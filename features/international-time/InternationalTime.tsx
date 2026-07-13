@@ -10,6 +10,12 @@ type CityItem = {
     image: string;
 };
 
+type ObjectContentItem = {
+    object_field: string;
+    object_value: string;
+    lang_id: string | number;
+};
+
 export default function InternationalTimeContent() {
     const ctx = useDevice();
     const device = ctx?.device;
@@ -23,17 +29,18 @@ export default function InternationalTimeContent() {
     }, []);
 
     const cityData: CityItem[] = useMemo(() => {
-        const objectContents =
-            (device?.profile?.object_contents ?? []).filter(
-                (item: any) => item.lang_id === activeLangId
-            );
+        const rawObjectContents = (device?.profile?.object_contents ?? []) as ObjectContentItem[];
 
-        const cityContents = objectContents.filter((item: any) =>
+        const objectContents = rawObjectContents.filter(
+            (item) => item.lang_id === activeLangId
+        );
+
+        const cityContents = objectContents.filter((item) =>
             item.object_field.startsWith("city_")
         );
 
-        const grouped = cityContents.reduce(
-            (acc: Record<string, CityItem>, item: any) => {
+        const grouped = cityContents.reduce<Record<string, CityItem>>(
+            (acc, item) => {
                 const match = item.object_field.match(
                     /^city_(name|gmt|image)_(\d+)$/
                 );
@@ -50,7 +57,7 @@ export default function InternationalTimeContent() {
 
                 return acc;
             },
-            {} as Record<string, CityItem>
+            {}
         );
 
         return Object.entries(grouped)
