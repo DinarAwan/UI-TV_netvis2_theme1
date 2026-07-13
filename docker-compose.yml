@@ -1,0 +1,23 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_CMS_BASE_URL: ${NEXT_PUBLIC_CMS_BASE_URL:-}
+        NEXT_PUBLIC_TV_API_URL: ${NEXT_PUBLIC_TV_API_URL:-}
+    image: netvision-tv-ui:latest
+    container_name: netvision-tv-ui
+    restart: unless-stopped
+    ports:
+      - "3030:3000"
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:3000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
