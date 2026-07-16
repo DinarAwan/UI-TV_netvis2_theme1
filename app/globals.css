@@ -89,3 +89,25 @@
 .animate-scaleUp {
   animation: scaleUp 0.3s ease-out;
 }
+
+/* Matikan highlight klik bawaan Android/Webkit */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+*:focus {
+  outline: none;
+}
+
+*:focus-visible {
+  outline: none;
+}
+
+/* button:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--foreground); 
+  transform: scale(1.02);
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+} */
