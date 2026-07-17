@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import { useDevice } from "@/providers/DeviceProvider";
+import { useDpadNavigation } from "@/providers/DpadNavigationProvider";
 
 type CityItem = {
     name: string;
@@ -20,6 +21,9 @@ export default function InternationalTimeContent() {
     const ctx = useDevice();
     const device = ctx?.device;
     const activeLangId = ctx?.activeLangId;
+
+    // D-pad global zone
+    const { activeZone, setZone } = useDpadNavigation();
 
     // jam realtime, update tiap detik
     const [now, setNow] = useState(new Date());
@@ -64,6 +68,29 @@ export default function InternationalTimeContent() {
             .sort(([a], [b]) => Number(a) - Number(b))
             .map(([, value]) => value);
     }, [device, activeLangId]);
+
+    // ── D-pad handler: halaman ini tidak punya navigasi internal ──
+    // ArrowUp → header, ArrowDown → bottom-menu
+    useEffect(() => {
+        const handleKey = (e: KeyboardEvent) => {
+            if (activeZone !== "content") return;
+
+            if (e.key === "ArrowUp") {
+                e.preventDefault();
+                setZone("header");
+                return;
+            }
+
+            if (e.key === "ArrowDown") {
+                e.preventDefault();
+                setZone("bottom-menu");
+                return;
+            }
+        };
+
+        document.addEventListener("keydown", handleKey);
+        return () => document.removeEventListener("keydown", handleKey);
+    }, [activeZone, setZone]);
 
     // helper utama: hitung Date sesuai offset GMT kota
     const getOffsetDate = (gmt: string) => {

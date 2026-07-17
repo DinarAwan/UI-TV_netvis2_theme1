@@ -283,11 +283,11 @@ export default function Header() {
                                     tabIndex={-1}
                                     className={`
                                         flex items-center gap-[.4vw] cursor-pointer
-                                        outline-none rounded-[.3vw]
+                                        outline-none rounded-[.4vw] px-[.5vw] py-[.3vw]
                                         transition-all duration-150
-                                        ${isHeaderActive
-                                            ? "ring-2 ring-white/80 ring-offset-1 ring-offset-transparent"
-                                            : ""
+                                        ${isHeaderActive && !showLangDropdown
+                                            ? "border-[.15vw] border-white/70 bg-white/10"
+                                            : "border-[.15vw] border-transparent"
                                         }
                                     `}
                                 >
@@ -327,7 +327,10 @@ export default function Header() {
                                                     w-full text-left px-[1vw] py-[.6vw] text-[1.1vw] flex items-center gap-[.5vw]
                                                     transition-colors duration-150 cursor-pointer
                                                     outline-none
-                                                    ${idx === langIndex ? "bg-white/20" : ""}
+                                                    ${idx === langIndex
+                                                        ? "bg-white/20 border-l-[.2vw] border-white"
+                                                        : "border-l-[.2vw] border-transparent"
+                                                    }
                                                     ${activeLangId === lang.id ? "text-white font-medium" : "text-white/60"}
                                                 `}
                                             >

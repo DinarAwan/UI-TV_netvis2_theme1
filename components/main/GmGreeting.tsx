@@ -2,11 +2,12 @@
 import { useDevice } from "@/providers/DeviceProvider";
 import { getValidImageUrlV2 } from "@/utils/getImageDriveUrl";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export default function GmGreeting() {
     const [isOpen, setIsOpen] = useState(false);
     const [mounted, setMounted] = useState(false);
+    const okBtnRef = useRef<HTMLButtonElement>(null);
       const ctx = useDevice();
   const device = ctx?.device;
   const getContent = ctx?.getContent;
@@ -20,10 +21,14 @@ export default function GmGreeting() {
   const gmImageByDrive = getValidImageUrlV2(gmImage);
 
 
-    // Show popup on mount
+    // Show popup on mount — fokuskan tombol OK setelah animasi tampil
     useEffect(() => {
         setMounted(true);
-        const timer = setTimeout(() => setIsOpen(true), 20);
+        const timer = setTimeout(() => {
+            setIsOpen(true);
+            // Fokuskan tombol OK agar remote langsung bisa menutup popup
+            setTimeout(() => okBtnRef.current?.focus(), 50);
+        }, 20);
         return () => clearTimeout(timer);
     }, []);
 
@@ -33,7 +38,7 @@ export default function GmGreeting() {
         setTimeout(() => setMounted(false), 300); // wait exit animation
     };
 
-    // Listen Enter / OK from TV Remote
+    // Listen Enter / OK from TV Remote — hanya aktif saat popup mounted
     useEffect(() => {
         if (!mounted) return;
 
@@ -53,10 +58,7 @@ export default function GmGreeting() {
         };
 
         window.addEventListener("keydown", handleKeyDown);
-
-        return () => {
-            window.removeEventListener("keydown", handleKeyDown);
-        };
+        return () => window.removeEventListener("keydown", handleKeyDown);
     }, [mounted]);
 
     if (!mounted) return null;
@@ -113,7 +115,31 @@ export default function GmGreeting() {
                                 </div>
                             </div>
                         </div>
-                        <p className="text-[1vw] bg-white/80 text-[#252525] inline-block py-[.5vw] px-[1vw] font-primary rounded-[.3vw]">Press “ OK ” to close popup</p>
+                        {/* Tombol OK — jadi fokus utama saat popup muncul */}
+                        <button
+                            ref={okBtnRef}
+                            onClick={closePopup}
+                            onKeyDown={(e) => {
+                                if (
+                                    e.key === "Enter" ||
+                                    e.key === "OK" ||
+                                    e.keyCode === 13
+                                ) {
+                                    e.preventDefault();
+                                    closePopup();
+                                }
+                            }}
+                            tabIndex={0}
+                            className="
+                                text-[1vw] bg-white/80 text-[#252525] inline-block py-[.5vw] px-[2vw]
+                                font-primary rounded-[.3vw] cursor-pointer
+                                border-[.2vw] border-transparent
+                                transition-all duration-150
+                                focus:outline-none focus:border-[#252525] focus:bg-white focus:scale-105
+                            "
+                        >
+                            Press <span className="font-bold">OK</span> to close
+                        </button>
                     </div>
 
                 </div>

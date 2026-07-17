@@ -1,6 +1,6 @@
 "use client"
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 // Attribute yang sama dipakai Header.tsx buat nentuin titik masuk/keluar
 // navigasi D-pad antara Header <-> konten halaman Home. AdsButton adalah
@@ -10,24 +10,27 @@ const BOUNDARY_ATTR = "data-dpad-top-boundary";
 export default function AdsButton() {
     const [isOpen, setIsOpen] = useState(false);
     const [mounted, setMounted] = useState(false);
+    const okBtnRef = useRef<HTMLButtonElement>(null);
+    const adsBtnRef = useRef<HTMLButtonElement>(null);
 
     const openPopup = () => {
-        // Penting: kalau popup udah kebuka, jangan lakuin apa-apa lagi.
-        // Fokus tetap ada di tombol ini selama popup terbuka (beda dari
-        // GmGreeting yang nggak punya tombol pemicu), jadi tiap OK ditekan
-        // — termasuk OK yang niatnya buat NUTUP — event-nya tetap kena
-        // onKeyDown tombol ini duluan sebelum sampai ke listener window
-        // yang nutup popup. Tanpa guard ini, openPopup bakal keReset state-nya
-        // bareng closePopup di event yang sama dan bikin popup nggak
-        // konsisten mau kebuka atau ketutup.
         if (mounted) return;
         setMounted(true);
-        requestAnimationFrame(() => setIsOpen(true));
+        requestAnimationFrame(() => {
+            setIsOpen(true);
+            // Fokuskan tombol OK di popup agar remote langsung bisa menutup
+            // (mencegah konflik dengan onKeyDown tombol ADS yang masih fokus)
+            setTimeout(() => okBtnRef.current?.focus(), 50);
+        });
     };
 
     const closePopup = () => {
         setIsOpen(false);
-        setTimeout(() => setMounted(false), 300);
+        setTimeout(() => {
+            setMounted(false);
+            // Kembalikan fokus ke tombol ADS setelah popup tertutup
+            adsBtnRef.current?.focus();
+        }, 300);
     };
 
     // Set key yang dianggap "OK/tengah remote" — dipakai konsisten di
@@ -81,8 +84,10 @@ export default function AdsButton() {
                             openPopup();
                         }
                     }}
+                    tabIndex={0}
+                    ref={adsBtnRef}
                     {...{ [BOUNDARY_ATTR]: "true" }}
-                    className="group relative cursor-pointer focus-visible:outline-none focus-visible:ring-[.25vw] focus-visible:ring-yellow-400 focus-visible:scale-105 transition-transform duration-200 rounded-[.5vw]"
+                    className="group relative cursor-pointer focus-visible:outline-none focus:outline-none focus:ring-[.25vw] focus:ring-yellow-400 focus:scale-105 transition-transform duration-200 rounded-[.5vw]"
                 >
                     <div className="absolute -right-[.5vw] -top-[.5vw] z-10">
                         <div className="flex h-[1.8vw] w-[1.8vw] items-center justify-center">
@@ -138,7 +143,32 @@ export default function AdsButton() {
                             <div className="h-[80%] aspect-square relative shadow-xl rounded-[.5vw] overflow-hidden">
                                 <Image src="https://i.pinimg.com/736x/91/59/2e/91592eb9ec276f933c405275027b099c.jpg" alt="Promo" fill className="object-cover object-center" />
                             </div>
-                            <p className="text-[1vw] bg-white/80 text-[#252525] inline-block py-[.5vw] px-[1vw] font-primary rounded-[.3vw]">Press “ OK ” to close popup</p>
+                        {/* Tombol OK — otomatis difokus saat popup muncul */}
+                        <button
+                            ref={okBtnRef}
+                            onClick={closePopup}
+                            onKeyDown={(e) => {
+                                if (
+                                    e.key === "Enter" ||
+                                    e.key === "OK" ||
+                                    e.keyCode === 13
+                                ) {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    closePopup();
+                                }
+                            }}
+                            tabIndex={0}
+                            className="
+                                text-[1vw] bg-white/80 text-[#252525] inline-block py-[.5vw] px-[2vw]
+                                font-primary rounded-[.3vw] cursor-pointer
+                                border-[.2vw] border-transparent
+                                transition-all duration-150
+                                focus:outline-none focus:border-[#252525] focus:bg-white focus:scale-105
+                            "
+                        >
+                            Press <span className="font-bold">OK</span> to close
+                        </button>
                         </div>
 
                     </div>

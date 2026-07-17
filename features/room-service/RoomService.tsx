@@ -1,15 +1,23 @@
 "use client"
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Swiper, SwiperSlide } from "swiper/react";
 // Import Swiper styles
 import "swiper/css";
 import "swiper/css/pagination";
 import "swiper/css/navigation";
 import { Pagination, Navigation } from "swiper/modules";
+import type { Swiper as SwiperType } from "swiper";
+import { useDpadNavigation } from "@/providers/DpadNavigationProvider";
 
 export default function RoomServiceComponent() {
     const [space, setSpace] = useState(0);
+    
+    // D-pad global zone
+    const { activeZone, setZone } = useDpadNavigation();
+
+    // Ref swiper untuk kontrol via keyboard
+    const swiperRef = useRef<SwiperType | null>(null);
 
     useEffect(() => {
         const updateSpace = () => {
@@ -22,6 +30,43 @@ export default function RoomServiceComponent() {
 
         return () => window.removeEventListener("resize", updateSpace);
     }, []);
+
+    // ── D-pad handler ──
+    useEffect(() => {
+        const handleKey = (e: KeyboardEvent) => {
+            if (activeZone !== "content") return;
+
+            if (e.key === "ArrowRight") {
+                e.preventDefault();
+                swiperRef.current?.slideNext();
+                return;
+            }
+
+            if (e.key === "ArrowLeft") {
+                e.preventDefault();
+                swiperRef.current?.slidePrev();
+                return;
+            }
+
+            if (e.key === "ArrowUp") {
+                e.preventDefault();
+                setZone("header");
+                return;
+            }
+
+            if (e.key === "ArrowDown") {
+                e.preventDefault();
+                setZone("bottom-menu");
+                return;
+            }
+        };
+
+        document.addEventListener("keydown", handleKey);
+        return () => document.removeEventListener("keydown", handleKey);
+    }, [activeZone, setZone]);
+
+    const isContentActive = activeZone === "content";
+
     return (
         <>
             <section className="aspect-video w-full bg-gray-600 relative">
@@ -45,15 +90,21 @@ export default function RoomServiceComponent() {
                                 </div>
                             </div>
                             <div className="w-[75%] h-full relative">
+                                {/* Indikator visual zona aktif */}
+                                {isContentActive && (
+                                    <div className="absolute inset-0 pointer-events-none z-50 rounded-[1vw] ring-[.15vw] ring-white/40" />
+                                )}
                                 <Swiper
+                                    onSwiper={(swiper) => { swiperRef.current = swiper; }}
                                     navigation={{
-                                        nextEl: `.btn-next-img`,
-                                        prevEl: `.btn-prev-img`,
+                                        nextEl: `.room-service-btn-next`,
+                                        prevEl: `.room-service-btn-prev`,
                                     }}
                                     modules={[Navigation]}
                                     slidesPerView={1}
                                     spaceBetween={space}
                                     speed={1000}
+                                    allowTouchMove={false}
                                     className="mySwiper h-full!"
                                 >
                                     <SwiperSlide>
@@ -215,21 +266,19 @@ export default function RoomServiceComponent() {
                                     </SwiperSlide>
                                 </Swiper>
                                 <div className="absolute bottom-0 left-0 z-40 flex justify-end gap-[.5vw]">
-                                    <button className="btn-prev-img border-[.15vw] p-[.8vw] fill-black bg-white rounded-[.5vw] transition-all duration-300 hover:bg-white hover:fill-black [&.swiper-button-disabled]:opacity-30 [&.swiper-button-disabled]:pointer-events-none">
-                                        <svg
-                                            xmlns="http://www.w3.org/2000/svg"
-                                            className="w-[2vw] h-[2vw]"
-                                            viewBox="0 0 256 256"
-                                        >
+                                    <button
+                                        tabIndex={-1}
+                                        className={`room-service-btn-prev border-[.15vw] p-[.8vw] fill-black bg-white rounded-[.5vw] transition-all duration-300 [&.swiper-button-disabled]:opacity-30 [&.swiper-button-disabled]:pointer-events-none ${isContentActive ? "opacity-100" : "opacity-60"}`}
+                                    >
+                                        <svg xmlns="http://www.w3.org/2000/svg" className="w-[2vw] h-[2vw]" viewBox="0 0 256 256">
                                             <path d="M224,128a8,8,0,0,1-8,8H59.31l58.35,58.34a8,8,0,0,1-11.32,11.32l-72-72a8,8,0,0,1,0-11.32l72-72a8,8,0,0,1,11.32,11.32L59.31,120H216A8,8,0,0,1,224,128Z"></path>
                                         </svg>
                                     </button>
-                                    <button className="btn-next-img border-[.15vw] p-[.8vw] fill-black bg-white rounded-[.5vw] transition-all duration-300 [&.swiper-button-disabled]:opacity-30 [&.swiper-button-disabled]:pointer-events-none">
-                                        <svg
-                                            xmlns="http://www.w3.org/2000/svg"
-                                            className="w-[2vw] h-[2vw]"
-                                            viewBox="0 0 256 256"
-                                        >
+                                    <button
+                                        tabIndex={-1}
+                                        className={`room-service-btn-next border-[.15vw] p-[.8vw] fill-black bg-white rounded-[.5vw] transition-all duration-300 [&.swiper-button-disabled]:opacity-30 [&.swiper-button-disabled]:pointer-events-none ${isContentActive ? "opacity-100" : "opacity-60"}`}
+                                    >
+                                        <svg xmlns="http://www.w3.org/2000/svg" className="w-[2vw] h-[2vw]" viewBox="0 0 256 256">
                                             <path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"></path>
                                         </svg>
                                     </button>
