@@ -1,12 +1,14 @@
 "use client"
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Swiper, SwiperSlide } from "swiper/react";
 import "swiper/css";
 import "swiper/css/pagination";
 import "swiper/css/navigation";
 import { Navigation } from "swiper/modules";
+import type { Swiper as SwiperType } from "swiper";
 import { useDevice } from "@/providers/DeviceProvider";
+import { useDpadNavigation } from "@/providers/DpadNavigationProvider";
 import { getValidImageUrlV2 } from "@/utils/getImageDriveUrl";
 
 type OverviewSlide = {
@@ -24,8 +26,8 @@ type HotelFacility = {
 type Accommodation = {
     sqm: string;
     capacity: string;
-    bed_type : string;
-    view : string;
+    bed_type: string;
+    view: string;
     image: string;
 };
 
@@ -41,7 +43,10 @@ type Policy = {
     image: string;
 }
 
-
+// Sub-zona lokal di dalam halaman hotel-info:
+// "menu"   → fokus ada di daftar tab menu (kiri)
+// "slider" → fokus ada di tombol navigasi slider (kanan)
+type LocalZone = "menu" | "slider";
 
 export default function HotelInfoComponent() {
 
@@ -49,6 +54,12 @@ export default function HotelInfoComponent() {
     const device = ctx?.device;
     const getContent = ctx?.getContent;
     const activeLangId = ctx?.activeLangId;
+
+    // Integrasi dengan global D-pad zone provider
+    const { activeZone, setZone } = useDpadNavigation();
+
+    // Sub-zona lokal halaman ini
+    const [localZone, setLocalZone] = useState<LocalZone>("menu");
 
     const hotelInfoScreen = getContent?.("hotel_info_screen");
     const hotelInfoScrrenByDrive = getValidImageUrlV2(hotelInfoScreen);
@@ -62,28 +73,26 @@ export default function HotelInfoComponent() {
     const overviewContents = objectContents.filter((item: any) =>
         item.object_field.startsWith("overview_")
     );
-
-   const overviewSlides = overviewContents.reduce(
-    (acc: Record<string, OverviewSlide>, item: any) => {
-        const match = item.object_field.match(/^overview_(title|text|image)_(\d+)$/);
-        if (!match) return acc;
-        const [, type, index] = match;
-        if (!acc[index]) acc[index] = { title: "", text: "", image: "" };
-        acc[index][type as keyof OverviewSlide] = item.object_value;
-        return acc;
-    },
-    {} as Record<string, OverviewSlide>
-);
+    const overviewSlides = overviewContents.reduce(
+        (acc: Record<string, OverviewSlide>, item: any) => {
+            const match = item.object_field.match(/^overview_(title|text|image)_(\d+)$/);
+            if (!match) return acc;
+            const [, type, index] = match;
+            if (!acc[index]) acc[index] = { title: "", text: "", image: "" };
+            acc[index][type as keyof OverviewSlide] = item.object_value;
+            return acc;
+        },
+        {} as Record<string, OverviewSlide>
+    );
     const overviewData: OverviewSlide[] = Object.entries(overviewSlides)
         .sort(([a], [b]) => Number(a) - Number(b))
         .map(([, value]) => value as OverviewSlide);
 
-    // ── Hotel Facilities 
+    // ── Hotel Facilities
     const hotelFacilitiesContents = objectContents.filter((item: any) =>
         item.object_field.startsWith("hotel_facilities_")
     );
-
-   const hotelFacilities = hotelFacilitiesContents.reduce(
+    const hotelFacilities = hotelFacilitiesContents.reduce(
         (acc: Record<string, HotelFacility>, item: any) => {
             const match = item.object_field.match(/^hotel_facilities_(title|text|image)_(\d+)$/);
             if (!match) return acc;
@@ -94,21 +103,20 @@ export default function HotelInfoComponent() {
         },
         {} as Record<string, HotelFacility>
     );
-
     const hotelFacilitiesData: HotelFacility[] = Object.entries(hotelFacilities)
         .sort(([a], [b]) => Number(a) - Number(b))
         .map(([, value]) => value as HotelFacility);
 
-    // ── Hotel Accomodation
-        const AccomodationContents = objectContents.filter((item: any) =>
+    // ── Hotel Accommodation
+    const AccomodationContents = objectContents.filter((item: any) =>
         item.object_field.startsWith("accommodation_")
     );
-   const hotelAccommodation = AccomodationContents.reduce(
+    const hotelAccommodation = AccomodationContents.reduce(
         (acc: Record<string, Accommodation>, item: any) => {
             const match = item.object_field.match(/^accommodation_(sqm|capacity|bed_type|view|image)_(\d+)$/);
             if (!match) return acc;
             const [, type, index] = match;
-            if (!acc[index]) acc[index] = { sqm: "", capacity: "",bed_type: "", view:"", image: "" };
+            if (!acc[index]) acc[index] = { sqm: "", capacity: "", bed_type: "", view: "", image: "" };
             acc[index][type as keyof Accommodation] = item.object_value;
             return acc;
         },
@@ -118,10 +126,8 @@ export default function HotelInfoComponent() {
         .sort(([a], [b]) => Number(a) - Number(b))
         .map(([, value]) => value as Accommodation);
 
-
-
-    // ── Hotel Arround US
-            const AroundUsContents = objectContents.filter((item: any) =>
+    // ── Hotel Around Us
+    const AroundUsContents = objectContents.filter((item: any) =>
         item.object_field.startsWith("around_us_")
     );
     const hotelAroundUs = AroundUsContents.reduce(
@@ -139,18 +145,16 @@ export default function HotelInfoComponent() {
         .sort(([a], [b]) => Number(a) - Number(b))
         .map(([, value]) => value as AroundUs);
 
-
-    // ── Hotel Galery
-     const GaleryContents = objectContents.filter((item: any) =>
+    // ── Hotel Gallery
+    const GaleryContents = objectContents.filter((item: any) =>
         item.object_field.startsWith("galeri_")
     );
-
     const hotelGalry = GaleryContents.reduce(
         (acc: Record<string, Galery>, item: any) => {
             const match = item.object_field.match(/^galeri_(image)_(\d+)$/);
             if (!match) return acc;
             const [, type, index] = match;
-            if (!acc[index]) acc[index] = {  image: "" };
+            if (!acc[index]) acc[index] = { image: "" };
             acc[index][type as keyof Galery] = item.object_value;
             return acc;
         },
@@ -160,18 +164,16 @@ export default function HotelInfoComponent() {
         .sort(([a], [b]) => Number(a) - Number(b))
         .map(([, value]) => value as Galery);
 
-
     // ── Hotel Policy
-     const PolicyContents = objectContents.filter((item: any) =>
+    const PolicyContents = objectContents.filter((item: any) =>
         item.object_field.startsWith("policies_")
     );
-
     const hotelPolicy = PolicyContents.reduce(
         (acc: Record<string, Policy>, item: any) => {
             const match = item.object_field.match(/^policies_(image)_(\d+)$/);
             if (!match) return acc;
             const [, type, index] = match;
-            if (!acc[index]) acc[index] = {  image: "" };
+            if (!acc[index]) acc[index] = { image: "" };
             acc[index][type as keyof Policy] = item.object_value;
             return acc;
         },
@@ -181,16 +183,8 @@ export default function HotelInfoComponent() {
         .sort(([a], [b]) => Number(a) - Number(b))
         .map(([, value]) => value as Policy);
 
-
-    // ── Tab state ─────
+    // ── Tab state
     const [active, setActive] = useState("overview");
-    const handleKeyActivate = (e: React.KeyboardEvent<HTMLButtonElement>, value: string) => {
-        if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            setActive(value);
-        }
-    };
-
 
     const menu1 = getContent?.("hotel-info_menu_overview");
     const menu2 = getContent?.("hotel-info_menu_facilities");
@@ -198,85 +192,247 @@ export default function HotelInfoComponent() {
     const menu4 = getContent?.("hotel-info_menu_policies");
     const menu5 = getContent?.("hotel-info_menu_around-us");
     const menu6 = getContent?.("hotel-info_menu_gallery");
+
+    const menuList = [
+        { value: "overview", label: menu1 || "Overview" },
+        { value: "hotel-facilities", label: menu2 || "Facilities" },
+        { value: "accommodations", label: menu3 || "Accommodations" },
+        { value: "policies", label: menu4 || "Policies" },
+        { value: "around-us", label: menu5 || "Around Us" },
+        { value: "gallery", label: menu6 || "Gallery" },
+    ];
+
+    const menuButtonRefs = useRef<(HTMLButtonElement | null)[]>([]);
+    const [menuFocusIndex, setMenuFocusIndex] = useState(0);
+
+    // Ref swiper supaya bisa kontrol slide via keyboard
+    const swiperRef = useRef<SwiperType | null>(null);
+
+    // ── Sinkronisasi: ketika global zone berubah ke "content", masuk ke sub-zona "menu"
+    // dan fokuskan tombol menu yang terakhir aktif.
+    useEffect(() => {
+        if (activeZone === "content") {
+            setLocalZone("menu");
+            // Fokus ke tombol menu yang sedang dipilih (sinkron dengan tab aktif)
+            const idx = menuList.findIndex(m => m.value === active);
+            const targetIdx = idx >= 0 ? idx : menuFocusIndex;
+            setTimeout(() => {
+                menuButtonRefs.current[targetIdx]?.focus();
+            }, 50);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [activeZone]);
+
+    /**
+     * Handler keyboard utama halaman hotel-info.
+     * Hanya aktif saat globalZone === "content".
+     *
+     * Sub-zona "menu" (daftar tab kiri):
+     *   ArrowUp         → item menu sebelumnya; kalau sudah di atas → naik ke header (global zone "header")
+     *   ArrowDown       → item menu berikutnya; kalau sudah di bawah → turun ke bottom-menu (global zone "bottom-menu")
+     *   ArrowRight      → pindah ke sub-zona "slider" (kontrol swiper)
+     *   Enter/OK        → aktifkan tab yang sedang di-fokus
+     *
+     * Sub-zona "slider" (tombol prev/next swiper):
+     *   ArrowLeft       → slide sebelumnya
+     *   ArrowRight      → slide berikutnya
+     *   ArrowLeft (edge)→ kembali ke sub-zona "menu" (kalau sudah di slide pertama = tidak ada aksi lagi)
+     *   ArrowDown       → turun ke bottom-menu
+     *   ArrowUp         → kembali ke sub-zona "menu"
+     */
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            // Hanya proses saat zona global adalah "content"
+            if (activeZone !== "content") return;
+
+            // ── Sub-zona MENU (kiri) ──
+            if (localZone === "menu") {
+                if (e.key === "ArrowDown") {
+                    e.preventDefault();
+                    const next = menuFocusIndex + 1;
+                    if (next >= menuList.length) {
+                        // Sudah di bawah → turun ke bottom-menu
+                        setZone("bottom-menu");
+                    } else {
+                        setMenuFocusIndex(next);
+                        menuButtonRefs.current[next]?.focus();
+                        // Aktifkan tab sekaligus saat gerak
+                        setActive(menuList[next].value);
+                    }
+                    return;
+                }
+
+                if (e.key === "ArrowUp") {
+                    e.preventDefault();
+                    const prev = menuFocusIndex - 1;
+                    if (prev < 0) {
+                        // Sudah di atas → naik ke header
+                        setZone("header");
+                    } else {
+                        setMenuFocusIndex(prev);
+                        menuButtonRefs.current[prev]?.focus();
+                        // Aktifkan tab sekaligus saat gerak
+                        setActive(menuList[prev].value);
+                    }
+                    return;
+                }
+
+                if (e.key === "ArrowRight") {
+                    e.preventDefault();
+                    // Pindah ke zona slider
+                    setLocalZone("slider");
+                    return;
+                }
+
+                if (e.key === "Enter" || e.key === "OK" || e.keyCode === 13) {
+                    e.preventDefault();
+                    setActive(menuList[menuFocusIndex].value);
+                    return;
+                }
+
+                if (e.key === "ArrowLeft") {
+                    // Di zona menu, ArrowLeft tidak ada aksi (sudah di paling kiri)
+                    e.preventDefault();
+                    return;
+                }
+
+                return;
+            }
+
+            // ── Sub-zona SLIDER (kanan) ──
+            if (localZone === "slider") {
+                if (e.key === "ArrowRight") {
+                    e.preventDefault();
+                    swiperRef.current?.slideNext();
+                    return;
+                }
+
+                if (e.key === "ArrowLeft") {
+                    e.preventDefault();
+                    if (swiperRef.current && !swiperRef.current.isBeginning) {
+                        swiperRef.current.slidePrev();
+                    } else {
+                        // Sudah di slide pertama → kembali ke zona menu
+                        setLocalZone("menu");
+                        menuButtonRefs.current[menuFocusIndex]?.focus();
+                    }
+                    return;
+                }
+
+                if (e.key === "ArrowUp") {
+                    e.preventDefault();
+                    // Dari slider, naik → kembali ke menu
+                    setLocalZone("menu");
+                    menuButtonRefs.current[menuFocusIndex]?.focus();
+                    return;
+                }
+
+                if (e.key === "ArrowDown") {
+                    e.preventDefault();
+                    // Dari slider, bawah → turun ke bottom-menu
+                    setZone("bottom-menu");
+                    return;
+                }
+
+                return;
+            }
+        };
+
+        document.addEventListener("keydown", handleKeyDown);
+        return () => document.removeEventListener("keydown", handleKeyDown);
+    }, [activeZone, localZone, menuFocusIndex, menuList, setZone]);
+
+    // ── Sinkronkan swiperRef tiap tab berubah (karena Swiper di-unmount/remount) ──
+    // Kita handle via onSwiper callback di setiap Swiper instance.
+
+    // Reset slide ke awal & reset local zone ke "menu" setiap tab berubah
+    useEffect(() => {
+        setLocalZone("menu");
+    }, [active]);
+
+    // Ketika global zone pertama kali masuk ke "content" (dari bottom-menu → ArrowUp),
+    // set zone global ke "content" dan fokus ke menu pertama.
+    // Ini diperlukan karena BottomMenu belum tahu ada sub-zone di dalam content.
+    useEffect(() => {
+        if (activeZone === "bottom-menu") return; // Bukan urusan kita
+        if (activeZone === "header") return;
+        // activeZone === "content"
+        // Sudah ditangani di effect atas
+    }, [activeZone]);
+
+    // Indikator visual: apakah halaman ini sedang aktif dalam kontrol D-pad
+    const isContentActive = activeZone === "content";
+    const isMenuZone = isContentActive && localZone === "menu";
+    const isSliderZone = isContentActive && localZone === "slider";
+
     return (
         <>
             <section className="aspect-video w-full bg-gray-600 relative">
-                {/* background  */}
+                {/* background */}
                 <div className="w-full h-full bg-[#252525] relative z-10 pointer-events-none">
-                    <Image src={hotelInfoScrrenByDrive ?? "https://images.unsplash.com/photo-1596436889106-be35e843f974?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"} alt="Hero" fill className="object-cover" />
+                    <Image
+                        src={hotelInfoScrrenByDrive ?? "https://images.unsplash.com/photo-1596436889106-be35e843f974?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"}
+                        alt="Hero"
+                        fill
+                        className="object-cover"
+                    />
                 </div>
                 <div className="w-full h-full bg-[#252525]/70 absolute z-20 top-0 left-0 flex justify-center">
                     <div className="w-[calc(100%-10vw)] h-[65%] backdrop-blur-[.2vw] bg-white mt-[10vw]">
                         <div className="w-full h-full flex justify-between p-[2vw]">
+
+                            {/* ── Daftar Tab Menu (kiri) ── */}
                             <div className="w-[20%]">
-                                <p className="font-primary text-[2vw] uppercase text-[#252525] leading-[110%] mb-[2vw]">Hotel<br />Information</p>
+                                <p className="font-primary text-[2vw] uppercase text-[#252525] leading-[110%] mb-[2vw]">
+                                    Hotel<br />Information
+                                </p>
                                 <div className="font-primary text-[#252525] text-[1.5vw] flex flex-col gap-[1vw]">
-                                    <button
-                                        type="button"
-                                        onClick={() => setActive("overview")}
-                                        onKeyDown={(e) => handleKeyActivate(e, "overview")}
-                                        className={`border-[.15vw] border-[#252525] px-[1vw] py-[.3vw] rounded-[.5vw] transition-all duration-300
-                                            focus-visible:outline-none focus-visible:ring-[.2vw] focus-visible:ring-[#252525]
-                                            ${active === "overview" ? "bg-[#252525] text-white" : "border-[#252525]/50"}`
-                                        }>
-                                        {menu1}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setActive("hotel-facilities")}
-                                        onKeyDown={(e) => handleKeyActivate(e, "hotel-facilities")}
-                                        className={`border-[.15vw] border-[#252525] px-[1vw] py-[.3vw] rounded-[.5vw] transition-all duration-300
-                                            focus-visible:outline-none focus-visible:ring-[.2vw] focus-visible:ring-[#252525]
-                                            ${active === "hotel-facilities" ? "bg-[#252525] text-white" : "border-[#252525]/50"}`
-                                        }>
-                                        {menu2}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setActive("accommodations")}
-                                        onKeyDown={(e) => handleKeyActivate(e, "accommodations")}
-                                        className={`border-[.15vw] border-[#252525] px-[1vw] py-[.3vw] rounded-[.5vw] transition-all duration-300
-                                            focus-visible:outline-none focus-visible:ring-[.2vw] focus-visible:ring-[#252525]
-                                            ${active === "accommodations" ? "bg-[#252525] text-white" : "border-[#252525]/50"}`
-                                        }>
-                                        {menu3}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setActive("policies")}
-                                        onKeyDown={(e) => handleKeyActivate(e, "policies")}
-                                        className={`border-[.15vw] border-[#252525] px-[1vw] py-[.3vw] rounded-[.5vw] transition-all duration-300
-                                            focus-visible:outline-none focus-visible:ring-[.2vw] focus-visible:ring-[#252525]
-                                            ${active === "policies" ? "bg-[#252525] text-white" : "border-[#252525]/50"}`
-                                        }>
-                                        {menu4}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setActive("around-us")}
-                                        onKeyDown={(e) => handleKeyActivate(e, "around-us")}
-                                        className={`border-[.15vw] border-[#252525] px-[1vw] py-[.3vw] rounded-[.5vw] transition-all duration-300
-                                            focus-visible:outline-none focus-visible:ring-[.2vw] focus-visible:ring-[#252525]
-                                            ${active === "around-us" ? "bg-[#252525] text-white" : "border-[#252525]/50"}`
-                                        }>
-                                        {menu5}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setActive("gallery")}
-                                        onKeyDown={(e) => handleKeyActivate(e, "gallery")}
-                                        className={`border-[.15vw] border-[#252525] px-[1vw] py-[.3vw] rounded-[.5vw] transition-all duration-300
-                                            focus-visible:outline-none focus-visible:ring-[.2vw] focus-visible:ring-[#252525]
-                                            ${active === "gallery" ? "bg-[#252525] text-white" : "border-[#252525]/50"}`
-                                        }>
-                                        {menu6}
-                                    </button>
+                                    {menuList.map((item, idx) => (
+                                        <button
+                                            key={item.value}
+                                            ref={(el) => {
+                                                menuButtonRefs.current[idx] = el;
+                                            }}
+                                            // Tandai tombol pertama sebagai boundary atas halaman ini
+                                            // (dipakai header untuk deteksi ArrowUp dari konten → header)
+                                            {...(idx === 0 ? { "data-dpad-top-boundary": "true" } : {})}
+                                            tabIndex={-1}
+                                            type="button"
+                                            onClick={() => {
+                                                setActive(item.value);
+                                                setMenuFocusIndex(idx);
+                                                // Klik mouse → masuk ke zona content > menu
+                                                setZone("content");
+                                                setLocalZone("menu");
+                                            }}
+                                            className={`
+                                                border-[.15vw] border-[#252525] px-[1vw] py-[.3vw] rounded-[.5vw]
+                                                transition-all duration-300 outline-none
+                                                ${active === item.value ? "bg-[#252525] text-white" : "border-[#252525]/50"}
+                                                ${isMenuZone && menuFocusIndex === idx
+                                                    ? "ring-[.2vw] ring-offset-[.1vw] ring-[#252525]"
+                                                    : ""
+                                                }
+                                            `}
+                                        >
+                                            {item.label}
+                                        </button>
+                                    ))}
                                 </div>
                             </div>
+
+                            {/* ── Area Konten / Slider (kanan) ── */}
                             <div className="w-[70%]">
+
+                                {/* Indikator visual zona slider aktif */}
+                                {isSliderZone && (
+                                    <div className="absolute inset-0 pointer-events-none z-40 rounded-[1vw] ring-[.2vw] ring-[#252525]/50" />
+                                )}
+
                                 {active === "overview" && (
                                     <div className="w-full! h-full">
                                         <Swiper
+                                            onSwiper={(swiper) => { swiperRef.current = swiper; }}
                                             navigation={{
                                                 nextEl: `.btn-next-img`,
                                                 prevEl: `.btn-prev-img`,
@@ -284,59 +440,36 @@ export default function HotelInfoComponent() {
                                             modules={[Navigation]}
                                             slidesPerView={1}
                                             speed={1000}
+                                            allowTouchMove={false}
                                             className="mySwiper h-full! rounded-[1vw]"
                                         >
-
                                             {overviewData.map((item, index) => (
-                                            <SwiperSlide key={index}>
-                                                <div className="w-full h-full relative overflow-hidden rounded-[1vw]">
-                                                    <Image
-                                                        src={getValidImageUrlV2(item.image) ?? ""}
-                                                        alt={item.title}
-                                                        fill
-                                                        className="object-cover"
-                                                    />
-                                                    <div className="w-full absolute bottom-0 p-[1vw] h-[30%] flex items-end bg-[linear-gradient(180deg,rgba(37,37,37,0)_0%,rgb(37_37_37/74%)_79%)]">
-                                                    <div className="w-1/2">
-                                                        <p className="text-white text-[1.5vw]">
-                                                        {item.title}
-                                                        </p>
-
-                                                        <p className="text-white text-[.8vw]">
-                                                        {item.text}
-                                                        </p>
+                                                <SwiperSlide key={index}>
+                                                    <div className="w-full h-full relative overflow-hidden rounded-[1vw]">
+                                                        <Image
+                                                            src={getValidImageUrlV2(item.image) ?? ""}
+                                                            alt={item.title}
+                                                            fill
+                                                            className="object-cover"
+                                                        />
+                                                        <div className="w-full absolute bottom-0 p-[1vw] h-[30%] flex items-end bg-[linear-gradient(180deg,rgba(37,37,37,0)_0%,rgb(37_37_37/74%)_79%)]">
+                                                            <div className="w-1/2">
+                                                                <p className="text-white text-[1.5vw]">{item.title}</p>
+                                                                <p className="text-white text-[.8vw]">{item.text}</p>
+                                                            </div>
+                                                        </div>
                                                     </div>
-                                                    </div>
-                                                </div>
-                                            </SwiperSlide>
+                                                </SwiperSlide>
                                             ))}
                                         </Swiper>
-                                        <div className="absolute bottom-[8%] right-[4%] z-30 flex justify-end gap-[1vw]">
-                                            <button className="btn-prev-img border-[.15vw] border-white p-[.8vw] fill-white rounded-[.5vw] transition-all duration-300 hover:bg-white hover:fill-black [&.swiper-button-disabled]:opacity-30 [&.swiper-button-disabled]:pointer-events-none">
-                                                <svg
-                                                    xmlns="http://www.w3.org/2000/svg"
-                                                    className="w-[2vw] h-[2vw]"
-                                                    viewBox="0 0 256 256"
-                                                >
-                                                    <path d="M224,128a8,8,0,0,1-8,8H59.31l58.35,58.34a8,8,0,0,1-11.32,11.32l-72-72a8,8,0,0,1,0-11.32l72-72a8,8,0,0,1,11.32,11.32L59.31,120H216A8,8,0,0,1,224,128Z"></path>
-                                                </svg>
-                                            </button>
-                                            <button className="btn-next-img border-[.15vw] border-white p-[.8vw] fill-white rounded-[.5vw] transition-all duration-300 hover:bg-white hover:fill-black [&.swiper-button-disabled]:opacity-30 [&.swiper-button-disabled]:pointer-events-none">
-                                                <svg
-                                                    xmlns="http://www.w3.org/2000/svg"
-                                                    className="w-[2vw] h-[2vw]"
-                                                    viewBox="0 0 256 256"
-                                                >
-                                                    <path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"></path>
-                                                </svg>
-                                            </button>
-                                        </div>
+                                        <SliderControls isSliderZone={isSliderZone} />
                                     </div>
                                 )}
 
                                 {active === "hotel-facilities" && (
                                     <div className="w-full! h-full">
                                         <Swiper
+                                            onSwiper={(swiper) => { swiperRef.current = swiper; }}
                                             navigation={{
                                                 nextEl: `.btn-next-img`,
                                                 prevEl: `.btn-prev-img`,
@@ -345,9 +478,10 @@ export default function HotelInfoComponent() {
                                             spaceBetween={50}
                                             slidesPerView={1}
                                             speed={1000}
+                                            allowTouchMove={false}
                                             className="mySwiper h-full! rounded-[1vw]"
                                         >
-                                             {hotelFacilitiesData.map((item, index) => (
+                                            {hotelFacilitiesData.map((item, index) => (
                                                 <SwiperSlide key={index}>
                                                     <div className="w-full h-full relative overflow-hidden rounded-[1vw]">
                                                         <Image
@@ -356,7 +490,6 @@ export default function HotelInfoComponent() {
                                                             fill
                                                             className="object-cover object-center z-[1]"
                                                         />
-                                                        {/* Overlay gradient + teks — harus absolute dan z lebih tinggi dari image */}
                                                         <div className="w-full absolute bottom-0 font-primary z-2 p-[1vw] h-[30%] flex items-end bg-[linear-gradient(180deg,rgba(37,37,37,0)_0%,rgb(37_37_37/74%)_79%)]">
                                                             <div className="w-1/2">
                                                                 <p className="text-white text-[1.5vw]">{item.title}</p>
@@ -367,32 +500,14 @@ export default function HotelInfoComponent() {
                                                 </SwiperSlide>
                                             ))}
                                         </Swiper>
-                                        <div className="absolute bottom-[8%] right-[4%] z-30 flex justify-end gap-[1vw]">
-                                            <button className="btn-prev-img border-[.15vw] border-white p-[.8vw] fill-white rounded-[.5vw] transition-all duration-300 hover:bg-white hover:fill-black [&.swiper-button-disabled]:opacity-30 [&.swiper-button-disabled]:pointer-events-none">
-                                                <svg
-                                                    xmlns="http://www.w3.org/2000/svg"
-                                                    className="w-[2vw] h-[2vw]"
-                                                    viewBox="0 0 256 256"
-                                                >
-                                                    <path d="M224,128a8,8,0,0,1-8,8H59.31l58.35,58.34a8,8,0,0,1-11.32,11.32l-72-72a8,8,0,0,1,0-11.32l72-72a8,8,0,0,1,11.32,11.32L59.31,120H216A8,8,0,0,1,224,128Z"></path>
-                                                </svg>
-                                            </button>
-                                            <button className="btn-next-img border-[.15vw] border-white p-[.8vw] fill-white rounded-[.5vw] transition-all duration-300 hover:bg-white hover:fill-black [&.swiper-button-disabled]:opacity-30 [&.swiper-button-disabled]:pointer-events-none">
-                                                <svg
-                                                    xmlns="http://www.w3.org/2000/svg"
-                                                    className="w-[2vw] h-[2vw]"
-                                                    viewBox="0 0 256 256"
-                                                >
-                                                    <path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"></path>
-                                                </svg>
-                                            </button>
-                                        </div>
+                                        <SliderControls isSliderZone={isSliderZone} />
                                     </div>
                                 )}
 
                                 {active === "accommodations" && (
                                     <div className="w-full h-full">
                                         <Swiper
+                                            onSwiper={(swiper) => { swiperRef.current = swiper; }}
                                             navigation={{
                                                 nextEl: `.btn-next-img`,
                                                 prevEl: `.btn-prev-img`,
@@ -401,65 +516,30 @@ export default function HotelInfoComponent() {
                                             spaceBetween={50}
                                             slidesPerView={1}
                                             speed={1000}
+                                            allowTouchMove={false}
                                             className="mySwiper h-full! rounded-[1vw]"
                                         >
                                             {accommodationData.map((item, index) => (
-                                            <SwiperSlide key={index}>
-                                                <div className="w-full h-full! bg-white relative overflow-hidden rounded-[1vw]">
-                                                    <Image src={getValidImageUrlV2(item.image) ?? ""} alt="Images" fill className="object-cover object-center z-1" />
-                                                    {/* <div className="w-full absolute bottom-0 font-primary z-2 p-[1vw] h-[40%] flex items-end bg-[linear-gradient(180deg,rgba(37,37,37,0)_0%,rgb(37_37_37/74%)_79%)]">
-                                                        <div className="w-[80%] ps-[1vw]">
-                                                            <p className="text-white text-[1.5vw] uppercase mb-[1vw] inline-block after:content-[''] after:block after:w-[50%] after:h-[.1vw] after:bg-white after:mt-[.5vw]">Standart Room</p>
-                                                            <ul className="flex items-center gap-[1.5vw] mb-[1vw]">
-                                                                <li className="flex items-center gap-[.5vw]">
-                                                                    <svg xmlns="http://www.w3.org/2000/svg" className="w-[1.4vw] h-[1.4vw] fill-white" viewBox="0 0 256 256"><path d="M216,48V96a8,8,0,0,1-16,0V67.31l-50.34,50.35a8,8,0,0,1-11.32-11.32L188.69,56H160a8,8,0,0,1,0-16h48A8,8,0,0,1,216,48ZM106.34,138.34,56,188.69V160a8,8,0,0,0-16,0v48a8,8,0,0,0,8,8H96a8,8,0,0,0,0-16H67.31l50.35-50.34a8,8,0,0,0-11.32-11.32Z"></path></svg>
-                                                                    <p className="text-white text-[1.1vw]">{item.sqm}</p>
-                                                                </li>
-                                                                <li className="flex items-center gap-[.5vw]">
-                                                                    <svg xmlns="http://www.w3.org/2000/svg" className="w-[1.4vw] h-[1.4vw] fill-white" viewBox="0 0 256 256"><path d="M117.25,157.92a60,60,0,1,0-66.5,0A95.83,95.83,0,0,0,3.53,195.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,117.25,157.92ZM40,108a44,44,0,1,1,44,44A44.05,44.05,0,0,1,40,108Zm210.14,98.7a8,8,0,0,1-11.07-2.33A79.83,79.83,0,0,0,172,168a8,8,0,0,1,0-16,44,44,0,1,0-16.34-84.87,8,8,0,1,1-5.94-14.85,60,60,0,0,1,55.53,105.64,95.83,95.83,0,0,1,47.22,37.71A8,8,0,0,1,250.14,206.7Z"></path></svg>
-                                                                    <p className="text-white text-[1.1vw]">{item.capacity}</p>
-                                                                </li>
-                                                                <li className="flex items-center gap-[.5vw]">
-                                                                    <svg xmlns="http://www.w3.org/2000/svg" className="w-[1.4vw] h-[1.4vw] fill-white" viewBox="0 0 256 256"><path d="M216,72H32V48a8,8,0,0,0-16,0V208a8,8,0,0,0,16,0V176H240v32a8,8,0,0,0,16,0V112A40,40,0,0,0,216,72ZM32,88h72v72H32Zm88,72V88h96a24,24,0,0,1,24,24v48Z"></path></svg>
-                                                                    <p className="text-white text-[1.1vw]">{item.bed_type}</p>
-                                                                </li>
-                                                                <li className="flex items-center gap-[.5vw]">
-                                                                    <svg xmlns="http://www.w3.org/2000/svg" className="w-[1.4vw] h-[1.4vw] fill-white" viewBox="0 0 256 256"><path d="M237.2,151.87v0a47.1,47.1,0,0,0-2.35-5.45L193.26,51.8a7.82,7.82,0,0,0-1.66-2.44,32,32,0,0,0-45.26,0A8,8,0,0,0,144,55V80H112V55a8,8,0,0,0-2.34-5.66,32,32,0,0,0-45.26,0,7.82,7.82,0,0,0-1.66,2.44L21.15,146.4a47.1,47.1,0,0,0-2.35,5.45v0A48,48,0,1,0,112,168V96h32v72a48,48,0,1,0,93.2-16.13ZM76.71,59.75a16,16,0,0,1,19.29-1v73.51a47.9,47.9,0,0,0-46.79-9.92ZM64,200a32,32,0,1,1,32-32A32,32,0,0,1,64,200ZM160,58.74a16,16,0,0,1,19.29,1l27.5,62.58A47.9,47.9,0,0,0,160,132.25ZM192,200a32,32,0,1,1,32-32A32,32,0,0,1,192,200Z"></path></svg>
-                                                                    <p className="text-white text-[1.1vw]">{item.view}</p>
-                                                                </li>
-                                                            </ul>
-                                                        </div>
-                                                    </div> */}
-                                                </div>
-                                            </SwiperSlide>                                              
+                                                <SwiperSlide key={index}>
+                                                    <div className="w-full h-full! bg-white relative overflow-hidden rounded-[1vw]">
+                                                        <Image
+                                                            src={getValidImageUrlV2(item.image) ?? ""}
+                                                            alt="Images"
+                                                            fill
+                                                            className="object-cover object-center z-1"
+                                                        />
+                                                    </div>
+                                                </SwiperSlide>
                                             ))}
                                         </Swiper>
-                                        <div className="absolute bottom-[8%] right-[4%] z-30 flex justify-end gap-[1vw]">
-                                            <button className="btn-prev-img border-[.15vw] border-white p-[.8vw] fill-white rounded-[.5vw] transition-all duration-300 hover:bg-white hover:fill-black [&.swiper-button-disabled]:opacity-30 [&.swiper-button-disabled]:pointer-events-none">
-                                                <svg
-                                                    xmlns="http://www.w3.org/2000/svg"
-                                                    className="w-[2vw] h-[2vw]"
-                                                    viewBox="0 0 256 256"
-                                                >
-                                                    <path d="M224,128a8,8,0,0,1-8,8H59.31l58.35,58.34a8,8,0,0,1-11.32,11.32l-72-72a8,8,0,0,1,0-11.32l72-72a8,8,0,0,1,11.32,11.32L59.31,120H216A8,8,0,0,1,224,128Z"></path>
-                                                </svg>
-                                            </button>
-                                            <button className="btn-next-img border-[.15vw] border-white p-[.8vw] fill-white rounded-[.5vw] transition-all duration-300 hover:bg-white hover:fill-black [&.swiper-button-disabled]:opacity-30 [&.swiper-button-disabled]:pointer-events-none">
-                                                <svg
-                                                    xmlns="http://www.w3.org/2000/svg"
-                                                    className="w-[2vw] h-[2vw]"
-                                                    viewBox="0 0 256 256"
-                                                >
-                                                    <path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"></path>
-                                                </svg>
-                                            </button>
-                                        </div>
+                                        <SliderControls isSliderZone={isSliderZone} />
                                     </div>
                                 )}
 
                                 {active === "policies" && (
                                     <div className="w-full h-full">
                                         <Swiper
+                                            onSwiper={(swiper) => { swiperRef.current = swiper; }}
                                             navigation={{
                                                 nextEl: `.btn-next-img`,
                                                 prevEl: `.btn-prev-img`,
@@ -468,59 +548,30 @@ export default function HotelInfoComponent() {
                                             spaceBetween={50}
                                             slidesPerView={1}
                                             speed={1000}
+                                            allowTouchMove={false}
                                             className="mySwiper h-full! rounded-[1vw]"
                                         >
-
                                             {policyData.map((item, index) => (
-                                            <SwiperSlide key={index}>
-                                                <div className="w-full h-full! bg-white relative overflow-hidden rounded-[1vw]">
-                                                    <Image src={getValidImageUrlV2(item.image) ?? "https://images.unsplash.com/photo-1529316275402-0462fcc4abd6?q=80&w=1471&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"} alt="Images" fill className="object-cover object-center z-1" />
-                                                </div>
-                                            </SwiperSlide>
-                                            ))}
-                                            {/* <SwiperSlide>
-                                                <div className="w-full h-full! bg-white relative overflow-hidden rounded-[1vw]">
-                                                    <Image src="https://images.unsplash.com/photo-1553369728-15ec6971afaf?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Images" fill className="object-cover object-center z-1" />
-                                                    <div className="w-full absolute bottom-0 font-primary z-2 px-[1vw] pb-[1vw] pt-[3vw] flex items-end bg-[linear-gradient(180deg,rgba(37,37,37,0)_0%,rgb(37_37_37/74%)_79%)]">
-                                                        <div className="w-1/2">
-                                                            <p className="text-white text-[1.5vw] uppercase">Check-in & Check-out</p>
-                                                            <p className="text-white text-[1.2vw]">Check-in: from 02.00 PM | Check-out: until 12.00 PM</p>
-                                                            <ul className="text-white text-[.8vw] mt-[.5vw] list-disc ml-[1vw]">
-                                                                <li>Early check-in and late check-out are subject to availability.</li>
-                                                                <li>A valid ID or passport is required upon check-in.</li>
-                                                                <li>Additional charges may apply for extended stays beyond check-out time.</li>
-                                                            </ul>
-                                                        </div>
+                                                <SwiperSlide key={index}>
+                                                    <div className="w-full h-full! bg-white relative overflow-hidden rounded-[1vw]">
+                                                        <Image
+                                                            src={getValidImageUrlV2(item.image) ?? "https://images.unsplash.com/photo-1529316275402-0462fcc4abd6?q=80&w=1471&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"}
+                                                            alt="Images"
+                                                            fill
+                                                            className="object-cover object-center z-1"
+                                                        />
                                                     </div>
-                                                </div>
-                                            </SwiperSlide> */}
+                                                </SwiperSlide>
+                                            ))}
                                         </Swiper>
-                                        <div className="absolute bottom-[8%] right-[4%] z-30 flex justify-end gap-[1vw]">
-                                            <button className="btn-prev-img border-[.15vw] border-white p-[.8vw] fill-white rounded-[.5vw] transition-all duration-300 hover:bg-white hover:fill-black [&.swiper-button-disabled]:opacity-30 [&.swiper-button-disabled]:pointer-events-none">
-                                                <svg
-                                                    xmlns="http://www.w3.org/2000/svg"
-                                                    className="w-[2vw] h-[2vw]"
-                                                    viewBox="0 0 256 256"
-                                                >
-                                                    <path d="M224,128a8,8,0,0,1-8,8H59.31l58.35,58.34a8,8,0,0,1-11.32,11.32l-72-72a8,8,0,0,1,0-11.32l72-72a8,8,0,0,1,11.32,11.32L59.31,120H216A8,8,0,0,1,224,128Z"></path>
-                                                </svg>
-                                            </button>
-                                            <button className="btn-next-img border-[.15vw] border-white p-[.8vw] fill-white rounded-[.5vw] transition-all duration-300 hover:bg-white hover:fill-black [&.swiper-button-disabled]:opacity-30 [&.swiper-button-disabled]:pointer-events-none">
-                                                <svg
-                                                    xmlns="http://www.w3.org/2000/svg"
-                                                    className="w-[2vw] h-[2vw]"
-                                                    viewBox="0 0 256 256"
-                                                >
-                                                    <path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"></path>
-                                                </svg>
-                                            </button>
-                                        </div>
+                                        <SliderControls isSliderZone={isSliderZone} />
                                     </div>
                                 )}
 
                                 {active === "around-us" && (
                                     <div className="w-full h-full">
                                         <Swiper
+                                            onSwiper={(swiper) => { swiperRef.current = swiper; }}
                                             navigation={{
                                                 nextEl: `.btn-next-img`,
                                                 prevEl: `.btn-prev-img`,
@@ -529,49 +580,35 @@ export default function HotelInfoComponent() {
                                             spaceBetween={50}
                                             slidesPerView={1}
                                             speed={1000}
+                                            allowTouchMove={false}
                                             className="mySwiper h-full! rounded-[1vw]"
                                         >
                                             {aroundUsnData.map((item, index) => (
                                                 <SwiperSlide key={index}>
-                                                <div className="w-full h-full! bg-white relative overflow-hidden rounded-[1vw]">
-                                                    <Image src={getValidImageUrlV2(item.image) ?? "https://images.unsplash.com/photo-1571984405176-5958bd9ac31d?q=80&w=1632&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"} alt="Images" fill className="object-cover object-center z-1" />
-                                                    <div className="w-full absolute bottom-0 font-primary z-2 p-[1.5vw] h-[30%] flex items-end bg-[linear-gradient(180deg,rgba(37,37,37,0)_0%,rgb(37_37_37/74%)_79%)]">
-                                                        <div className="w-1/2">
-                                                            <p className="text-white text-[1.5vw]">{item.title}</p>
+                                                    <div className="w-full h-full! bg-white relative overflow-hidden rounded-[1vw]">
+                                                        <Image
+                                                            src={getValidImageUrlV2(item.image) ?? "https://images.unsplash.com/photo-1571984405176-5958bd9ac31d?q=80&w=1632&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"}
+                                                            alt="Images"
+                                                            fill
+                                                            className="object-cover object-center z-1"
+                                                        />
+                                                        <div className="w-full absolute bottom-0 font-primary z-2 p-[1.5vw] h-[30%] flex items-end bg-[linear-gradient(180deg,rgba(37,37,37,0)_0%,rgb(37_37_37/74%)_79%)]">
+                                                            <div className="w-1/2">
+                                                                <p className="text-white text-[1.5vw]">{item.title}</p>
+                                                            </div>
                                                         </div>
                                                     </div>
-                                                </div>
-                                            </SwiperSlide>
+                                                </SwiperSlide>
                                             ))}
-                                            
-                                           
                                         </Swiper>
-                                        <div className="absolute bottom-[8%] right-[4%] z-30 flex justify-end gap-[1vw]">
-                                            <button className="btn-prev-img border-[.15vw] border-white p-[.8vw] fill-white rounded-[.5vw] transition-all duration-300 hover:bg-white hover:fill-black [&.swiper-button-disabled]:opacity-30 [&.swiper-button-disabled]:pointer-events-none">
-                                                <svg
-                                                    xmlns="http://www.w3.org/2000/svg"
-                                                    className="w-[2vw] h-[2vw]"
-                                                    viewBox="0 0 256 256"
-                                                >
-                                                    <path d="M224,128a8,8,0,0,1-8,8H59.31l58.35,58.34a8,8,0,0,1-11.32,11.32l-72-72a8,8,0,0,1,0-11.32l72-72a8,8,0,0,1,11.32,11.32L59.31,120H216A8,8,0,0,1,224,128Z"></path>
-                                                </svg>
-                                            </button>
-                                            <button className="btn-next-img border-[.15vw] border-white p-[.8vw] fill-white rounded-[.5vw] transition-all duration-300 hover:bg-white hover:fill-black [&.swiper-button-disabled]:opacity-30 [&.swiper-button-disabled]:pointer-events-none">
-                                                <svg
-                                                    xmlns="http://www.w3.org/2000/svg"
-                                                    className="w-[2vw] h-[2vw]"
-                                                    viewBox="0 0 256 256"
-                                                >
-                                                    <path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"></path>
-                                                </svg>
-                                            </button>
-                                        </div>
+                                        <SliderControls isSliderZone={isSliderZone} />
                                     </div>
                                 )}
 
                                 {active === "gallery" && (
                                     <div className="w-full h-full">
                                         <Swiper
+                                            onSwiper={(swiper) => { swiperRef.current = swiper; }}
                                             navigation={{
                                                 nextEl: `.btn-next-img`,
                                                 prevEl: `.btn-prev-img`,
@@ -580,38 +617,26 @@ export default function HotelInfoComponent() {
                                             spaceBetween={50}
                                             slidesPerView={1}
                                             speed={1000}
+                                            allowTouchMove={false}
                                             className="mySwiper h-full! rounded-[1vw]"
                                         >
                                             {galeriData.map((item, index) => (
                                                 <SwiperSlide key={index}>
-                                                <div className="w-full h-full! bg-white relative overflow-hidden rounded-[1vw]">
-                                                    <Image src={getValidImageUrlV2(item.image) ?? "https://images.unsplash.com/photo-1529316275402-0462fcc4abd6?q=80&w=1471&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"} alt="Images" fill className="object-cover object-center z-1" />
-                                                </div>
-                                            </SwiperSlide>
+                                                    <div className="w-full h-full! bg-white relative overflow-hidden rounded-[1vw]">
+                                                        <Image
+                                                            src={getValidImageUrlV2(item.image) ?? "https://images.unsplash.com/photo-1529316275402-0462fcc4abd6?q=80&w=1471&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"}
+                                                            alt="Images"
+                                                            fill
+                                                            className="object-cover object-center z-1"
+                                                        />
+                                                    </div>
+                                                </SwiperSlide>
                                             ))}
                                         </Swiper>
-                                        <div className="absolute bottom-[8%] right-[4%] z-30 flex justify-end gap-[1vw]">
-                                            <button className="btn-prev-img border-[.15vw] border-white p-[.8vw] fill-white rounded-[.5vw] transition-all duration-300 hover:bg-white hover:fill-black [&.swiper-button-disabled]:opacity-30 [&.swiper-button-disabled]:pointer-events-none">
-                                                <svg
-                                                    xmlns="http://www.w3.org/2000/svg"
-                                                    className="w-[2vw] h-[2vw]"
-                                                    viewBox="0 0 256 256"
-                                                >
-                                                    <path d="M224,128a8,8,0,0,1-8,8H59.31l58.35,58.34a8,8,0,0,1-11.32,11.32l-72-72a8,8,0,0,1,0-11.32l72-72a8,8,0,0,1,11.32,11.32L59.31,120H216A8,8,0,0,1,224,128Z"></path>
-                                                </svg>
-                                            </button>
-                                            <button className="btn-next-img border-[.15vw] border-white p-[.8vw] fill-white rounded-[.5vw] transition-all duration-300 hover:bg-white hover:fill-black [&.swiper-button-disabled]:opacity-30 [&.swiper-button-disabled]:pointer-events-none">
-                                                <svg
-                                                    xmlns="http://www.w3.org/2000/svg"
-                                                    className="w-[2vw] h-[2vw]"
-                                                    viewBox="0 0 256 256"
-                                                >
-                                                    <path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"></path>
-                                                </svg>
-                                            </button>
-                                        </div>
+                                        <SliderControls isSliderZone={isSliderZone} />
                                     </div>
                                 )}
+
                             </div>
                         </div>
                     </div>
@@ -619,4 +644,41 @@ export default function HotelInfoComponent() {
             </section>
         </>
     )
+}
+
+/**
+ * Komponen tombol prev/next Swiper.
+ * Terpisah agar lebih rapi. isSliderZone dipakai untuk highlight visual.
+ */
+function SliderControls({ isSliderZone }: { isSliderZone: boolean }) {
+    return (
+        <div className="absolute bottom-[8%] right-[4%] z-30 flex justify-end gap-[1vw]">
+            <button
+                tabIndex={-1}
+                className={`
+                    btn-prev-img border-[.15vw] border-white p-[.8vw] fill-white rounded-[.5vw]
+                    transition-all duration-300 hover:bg-white hover:fill-black
+                    [&.swiper-button-disabled]:opacity-30 [&.swiper-button-disabled]:pointer-events-none
+                    ${isSliderZone ? "bg-white/20" : ""}
+                `}
+            >
+                <svg xmlns="http://www.w3.org/2000/svg" className="w-[2vw] h-[2vw]" viewBox="0 0 256 256">
+                    <path d="M224,128a8,8,0,0,1-8,8H59.31l58.35,58.34a8,8,0,0,1-11.32,11.32l-72-72a8,8,0,0,1,0-11.32l72-72a8,8,0,0,1,11.32,11.32L59.31,120H216A8,8,0,0,1,224,128Z"></path>
+                </svg>
+            </button>
+            <button
+                tabIndex={-1}
+                className={`
+                    btn-next-img border-[.15vw] border-white p-[.8vw] fill-white rounded-[.5vw]
+                    transition-all duration-300 hover:bg-white hover:fill-black
+                    [&.swiper-button-disabled]:opacity-30 [&.swiper-button-disabled]:pointer-events-none
+                    ${isSliderZone ? "bg-white/20" : ""}
+                `}
+            >
+                <svg xmlns="http://www.w3.org/2000/svg" className="w-[2vw] h-[2vw]" viewBox="0 0 256 256">
+                    <path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"></path>
+                </svg>
+            </button>
+        </div>
+    );
 }

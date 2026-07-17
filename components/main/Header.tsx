@@ -1,13 +1,20 @@
 "use client"
 import { useDevice } from "@/providers/DeviceProvider";
+import { useDpadNavigation } from "@/providers/DpadNavigationProvider";
 import Image from "next/image"
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 export default function Header() {
+    const pathname = usePathname();
     const ctx = useDevice();
     const device = ctx?.device;
     const activeLangId = ctx?.activeLangId;
     const setActiveLangId = ctx?.setActiveLangId;
+
+    // D-pad zone navigation
+    const { activeZone, setZone } = useDpadNavigation();
+
     const [weather, setWeather] = useState<{
         city: string;
         temp: number;
@@ -20,7 +27,7 @@ export default function Header() {
     const [showLangDropdown, setShowLangDropdown] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
 
-    // === D-pad navigation state untuk dropdown bahasa ===
+    // D-pad navigation state untuk dropdown bahasa
     const [langIndex, setLangIndex] = useState(0);
     const langButtonRefs = useRef<(HTMLButtonElement | null)[]>([]);
     const langToggleRef = useRef<HTMLButtonElement>(null);
@@ -31,13 +38,15 @@ export default function Header() {
         (p: any) => p.multi_lang === 1
     ) ?? false;
 
+    // Apakah ada tombol bahasa yang bisa difokus di header
+    const hasLangButton = langs.length > 0 && hasMultiLang;
+
     //weather
     const lat = Number(device?.property?.latitude);
     const long = Number(device?.property?.longitude);
 
     const fetchWeather = async (forceRefresh = false) => {
         if (!lat || !long) return;
-
         try {
             const params = new URLSearchParams({
                 latitude: lat.toString(),
@@ -64,7 +73,7 @@ export default function Header() {
         return () => clearInterval(interval);
     }, [lat, long]);
 
-    //waktu
+    // Update waktu setiap detik
     useEffect(() => {
         const updateTime = () => {
             const now = new Date();
@@ -80,7 +89,7 @@ export default function Header() {
         return () => clearInterval(interval);
     }, []);
 
-    // Tutup dropdown kalau klik di luar (tetap dipertahankan buat mouse/touch)
+    // Tutup dropdown kalau klik di luar (untuk mouse/touch)
     useEffect(() => {
         const handleClickOutside = (e: MouseEvent) => {
             if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
@@ -91,43 +100,106 @@ export default function Header() {
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
-    // === Auto-focus item bahasa yang aktif tiap kali dropdown dibuka / index berubah ===
+    // Auto-focus item bahasa yang aktif tiap kali dropdown dibuka / index berubah
     useEffect(() => {
         if (showLangDropdown) {
             langButtonRefs.current[langIndex]?.focus();
         }
     }, [showLangDropdown, langIndex]);
 
-    // === Handle navigasi D-pad manual (panah + OK/Enter + back) ===
+    // Ketika zone berubah ke "header", langsung fokuskan tombol bahasa
     useEffect(() => {
-        if (!showLangDropdown) return;
-
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === "ArrowDown") {
-                e.preventDefault();
-                setLangIndex((i) => Math.min(i + 1, langs.length - 1));
-            } else if (e.key === "ArrowUp") {
-                e.preventDefault();
-                setLangIndex((i) => Math.max(i - 1, 0));
-            } else if (e.key === "Enter") {
-                e.preventDefault();
-                const lang = langs[langIndex];
-                if (lang) {
-                    setActiveLangId?.(lang.id);
-                    setShowLangDropdown(false);
-                    // kembalikan fokus ke tombol toggle setelah pilih
-                    langToggleRef.current?.focus();
-                }
-            } else if (e.key === "Escape" || e.key === "Backspace") {
-                e.preventDefault();
-                setShowLangDropdown(false);
+        if (activeZone === "header" && hasLangButton) {
+            // Kecil delay untuk pastikan DOM sudah siap
+            const t = setTimeout(() => {
                 langToggleRef.current?.focus();
+            }, 50);
+            return () => clearTimeout(t);
+        }
+    }, [activeZone, hasLangButton]);
+
+    /**
+     * Handler keyboard utama untuk zona HEADER.
+     *
+     * Logika:
+     * ─ Saat zone === "header" && dropdown TERTUTUP:
+     *     ArrowDown → pindah zona ke "bottom-menu" (turun ke menu)
+     *     Enter/OK  → buka dropdown bahasa
+     *     ArrowUp   → (tidak ada aksi, sudah di atas)
+     *
+     * ─ Saat zone === "header" && dropdown TERBUKA:
+     *     ArrowUp/Down → navigasi item dalam dropdown
+     *     Enter/OK     → pilih bahasa, tutup dropdown
+     *     Escape/Back  → tutup dropdown, tetap di zone header
+     *     ArrowDown (di item terakhir) → tutup dropdown, pindah ke bottom-menu
+     */
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (activeZone !== "header") return;
+
+            if (!showLangDropdown) {
+                // ── Dropdown TERTUTUP ──
+                if (e.key === "ArrowDown") {
+                    e.preventDefault();
+                    // Turun ke konten halaman dulu, konten yang handle selanjutnya ke bottom-menu
+                    setZone("content");
+                    return;
+                }
+
+                if (e.key === "Enter" || e.key === "OK" || e.keyCode === 13) {
+                    if (!hasLangButton) return;
+                    e.preventDefault();
+                    openLangDropdown();
+                    return;
+                }
+
+                // ArrowLeft/Right di header — tidak ada aksi lain
+                return;
+
+            } else {
+                // ── Dropdown TERBUKA ──
+                if (e.key === "ArrowDown") {
+                    e.preventDefault();
+                    const nextIndex = langIndex + 1;
+                    if (nextIndex >= langs.length) {
+                        // Di item terakhir, tekan bawah → tutup dropdown & turun ke konten
+                        setShowLangDropdown(false);
+                        setZone("content");
+                    } else {
+                        setLangIndex(nextIndex);
+                    }
+                    return;
+                }
+
+                if (e.key === "ArrowUp") {
+                    e.preventDefault();
+                    setLangIndex((i) => Math.max(i - 1, 0));
+                    return;
+                }
+
+                if (e.key === "Enter" || e.key === "OK" || e.keyCode === 13) {
+                    e.preventDefault();
+                    const lang = langs[langIndex];
+                    if (lang) {
+                        setActiveLangId?.(lang.id);
+                        setShowLangDropdown(false);
+                        langToggleRef.current?.focus();
+                    }
+                    return;
+                }
+
+                if (e.key === "Escape" || e.key === "Backspace" || e.key === "GoBack") {
+                    e.preventDefault();
+                    setShowLangDropdown(false);
+                    langToggleRef.current?.focus();
+                    return;
+                }
             }
         };
 
         document.addEventListener("keydown", handleKeyDown);
         return () => document.removeEventListener("keydown", handleKeyDown);
-    }, [showLangDropdown, langIndex, langs, setActiveLangId]);
+    }, [activeZone, showLangDropdown, langIndex, langs, hasLangButton, setActiveLangId, setZone]);
 
     const now = new Date();
     const day = now.toLocaleDateString("en-US", { weekday: "long" });
@@ -142,8 +214,11 @@ export default function Header() {
     const openLangDropdown = () => {
         const activeIdx = langs.findIndex((l: any) => l.id === activeLangId);
         setLangIndex(activeIdx >= 0 ? activeIdx : 0);
-        setShowLangDropdown((prev) => !prev);
+        setShowLangDropdown(true);
     };
+
+    // Apakah header sedang aktif (zone === "header")
+    const isHeaderActive = activeZone === "header";
 
     return (
         <>
@@ -154,7 +229,8 @@ export default function Header() {
                             src="/images/logo.webp"
                             alt="logo"
                             fill
-                            className="object-contain invert brightness-0 w-[unset]! h-[150%]!"
+                            className="object-contain w-[unset]! h-[150%]!"
+                            style={{ filter: "brightness(0) invert(1)" }}
                         />
                     </div>
                     <div className="w-[50%] text-white flex justify-end items-center gap-[1.5vw] h-full">
@@ -184,7 +260,6 @@ export default function Header() {
                             <p className="text-[1.4vw] font-medium">{device?.room?.name}</p>
                         </div>
 
-
                         {/* Date */}
                         <div className="font-primary flex flex-col items-end justify-center border-r border-white/50 pr-[1vw] h-full">
                             <p className="text-[1vw] leading-[100%]">{day}</p>
@@ -195,8 +270,9 @@ export default function Header() {
                         <div className="border-r border-white/50 pr-[1vw] h-full flex items-center">
                             <p className="font-secondary font-medium text-[2.5vw]">{time}</p>
                         </div>
+
                         {/* Language Selector */}
-                        {langs.length > 0 && hasMultiLang && (
+                        {hasLangButton && (
                             <div
                                 ref={dropdownRef}
                                 className="font-primary flex flex-col items-end justify-center pr-[1vw] h-full relative"
@@ -204,7 +280,16 @@ export default function Header() {
                                 <button
                                     ref={langToggleRef}
                                     onClick={openLangDropdown}
-                                    className="flex items-center gap-[.4vw] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded-[.3vw]"
+                                    tabIndex={-1}
+                                    className={`
+                                        flex items-center gap-[.4vw] cursor-pointer
+                                        outline-none rounded-[.3vw]
+                                        transition-all duration-150
+                                        ${isHeaderActive
+                                            ? "ring-2 ring-white/80 ring-offset-1 ring-offset-transparent"
+                                            : ""
+                                        }
+                                    `}
                                 >
                                     <svg xmlns="http://www.w3.org/2000/svg" className="w-[1.5vw] h-[1.5vw] stroke-white" viewBox="0 0 24 24" fill="none" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                                         <path stroke="none" d="M0 0h24v24H0z" fill="none" />
@@ -231,6 +316,7 @@ export default function Header() {
                                                 ref={(el) => {
                                                     langButtonRefs.current[idx] = el;
                                                 }}
+                                                tabIndex={-1}
                                                 onClick={() => {
                                                     setActiveLangId?.(lang.id);
                                                     setShowLangDropdown(false);
@@ -240,8 +326,8 @@ export default function Header() {
                                                 className={`
                                                     w-full text-left px-[1vw] py-[.6vw] text-[1.1vw] flex items-center gap-[.5vw]
                                                     transition-colors duration-150 cursor-pointer
-                                                    focus-visible:outline-none
-                                                    ${idx === langIndex ? "bg-white/10" : ""}
+                                                    outline-none
+                                                    ${idx === langIndex ? "bg-white/20" : ""}
                                                     ${activeLangId === lang.id ? "text-white font-medium" : "text-white/60"}
                                                 `}
                                             >

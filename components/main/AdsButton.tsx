@@ -1,11 +1,26 @@
 "use client"
 import Image from "next/image";
 import { useEffect, useState } from "react";
+
+// Attribute yang sama dipakai Header.tsx buat nentuin titik masuk/keluar
+// navigasi D-pad antara Header <-> konten halaman Home. AdsButton adalah
+// elemen focusable paling atas di Home, jadi ditandai boundary di sini.
+const BOUNDARY_ATTR = "data-dpad-top-boundary";
+
 export default function AdsButton() {
     const [isOpen, setIsOpen] = useState(false);
     const [mounted, setMounted] = useState(false);
 
     const openPopup = () => {
+        // Penting: kalau popup udah kebuka, jangan lakuin apa-apa lagi.
+        // Fokus tetap ada di tombol ini selama popup terbuka (beda dari
+        // GmGreeting yang nggak punya tombol pemicu), jadi tiap OK ditekan
+        // — termasuk OK yang niatnya buat NUTUP — event-nya tetap kena
+        // onKeyDown tombol ini duluan sebelum sampai ke listener window
+        // yang nutup popup. Tanpa guard ini, openPopup bakal keReset state-nya
+        // bareng closePopup di event yang sama dan bikin popup nggak
+        // konsisten mau kebuka atau ketutup.
+        if (mounted) return;
         setMounted(true);
         requestAnimationFrame(() => setIsOpen(true));
     };
@@ -14,6 +29,15 @@ export default function AdsButton() {
         setIsOpen(false);
         setTimeout(() => setMounted(false), 300);
     };
+
+    // Set key yang dianggap "OK/tengah remote" — dipakai konsisten di
+    // tombol buka (di bawah) maupun listener tutup popup (sudah ada
+    // sebelumnya). Disatukan di sini biar nggak duplikat/ketinggalan salah satu.
+    const isOkKey = (e: { key: any; keyCode: number }) =>
+        e.key === "Enter" ||
+        e.key === "NumpadEnter" ||
+        e.key === "OK" ||
+        e.keyCode === 13;
 
     useEffect(() => {
         if (!mounted) return;
@@ -44,7 +68,22 @@ export default function AdsButton() {
         <>
             {/* Button  */}
             <div className="fixed z-60 bottom-[12vw] right-[5vw]">
-                <button onClick={openPopup} className="group relative cursor-pointer">
+                <button
+                    onClick={openPopup}
+                    // FIX: <button> di WebView ini TIDAK otomatis menerjemahkan
+                    // keydown Enter/OK jadi click (beda dari browser desktop biasa).
+                    // Tanpa onKeyDown ini, tombol OK di remote nggak akan pernah
+                    // memanggil openPopup meski elemen ini sudah fokus.
+                    onKeyDown={(e) => {
+                        if (isOkKey(e)) {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            openPopup();
+                        }
+                    }}
+                    {...{ [BOUNDARY_ATTR]: "true" }}
+                    className="group relative cursor-pointer focus-visible:outline-none focus-visible:ring-[.25vw] focus-visible:ring-yellow-400 focus-visible:scale-105 transition-transform duration-200 rounded-[.5vw]"
+                >
                     <div className="absolute -right-[.5vw] -top-[.5vw] z-10">
                         <div className="flex h-[1.8vw] w-[1.8vw] items-center justify-center">
                             <span className="absolute inline-flex h-[150%] w-[150%] animate-ping rounded-full bg-yellow-600 opacity-75"></span>

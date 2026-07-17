@@ -2,6 +2,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { useDpadNavigation } from "@/providers/DpadNavigationProvider";
 
 const MENUS = [
     {
@@ -104,7 +105,10 @@ export default function BottomMenu() {
     const itemRefs = useRef<(HTMLLIElement | null)[]>([]);
     const pathname = usePathname();
 
-    // Ambil devicePath dari pathname, jauh lebih aman daripada useParams
+    // D-pad zone navigation
+    const { activeZone, setZone } = useDpadNavigation();
+
+    // Ambil devicePath dari pathname
     // contoh pathname: /app/test-path/hotel-info → split → ["", "app", "test-path", "hotel-info"]
     const devicePath = pathname.split("/")[2] ?? "";
 
@@ -114,7 +118,7 @@ export default function BottomMenu() {
             : `/app/${devicePath}`;
     };
 
-    // Sync active index saat pathname berubah (misal navigasi back/forward)
+    // Sync active index saat pathname berubah
     useEffect(() => {
         const index = MENUS.findIndex(
             (menu) => buildHref(menu.path) === pathname
@@ -124,19 +128,39 @@ export default function BottomMenu() {
         }
     }, [pathname]);
 
-    // Keyboard navigation (TV remote)
+    /**
+     * Keyboard navigation khusus untuk zona "bottom-menu".
+     *
+     * Logika:
+     * ─ ArrowLeft   → item sebelumnya (batas: 0)
+     * ─ ArrowRight  → item berikutnya (batas: MENUS.length - 1)
+     * ─ ArrowUp     → pindah zona ke "header"
+     * ─ Enter/OK    → navigasi ke halaman menu yang dipilih
+     */
     useEffect(() => {
         const handleKey = (e: KeyboardEvent) => {
+            // Hanya proses input saat zona aktif adalah "bottom-menu"
+            if (activeZone !== "bottom-menu") return;
+
             const key = e.key;
 
             if (key === "ArrowRight") {
                 e.preventDefault();
                 setActiveIndex((prev) => Math.min(prev + 1, MENUS.length - 1));
+                return;
             }
 
             if (key === "ArrowLeft") {
                 e.preventDefault();
                 setActiveIndex((prev) => Math.max(prev - 1, 0));
+                return;
+            }
+
+            if (key === "ArrowUp") {
+                e.preventDefault();
+                // Naik ke zona content (konten halaman jadi perantara sebelum ke header)
+                setZone("content");
+                return;
             }
 
             if (
@@ -148,12 +172,13 @@ export default function BottomMenu() {
             ) {
                 e.preventDefault();
                 router.push(buildHref(MENUS[activeIndex].path));
+                return;
             }
         };
 
         window.addEventListener("keydown", handleKey);
         return () => window.removeEventListener("keydown", handleKey);
-    }, [activeIndex, router, devicePath]);
+    }, [activeZone, activeIndex, router, devicePath, setZone]);
 
     // Auto-scroll ke item aktif
     useEffect(() => {
@@ -164,6 +189,8 @@ export default function BottomMenu() {
             block: "nearest",
         });
     }, [activeIndex]);
+
+    const isBottomActive = activeZone === "bottom-menu";
 
     return (
         <section className="fixed bottom-0 z-50 w-full">
@@ -176,19 +203,27 @@ export default function BottomMenu() {
                         key={menu.id}
                         ref={(el) => { itemRefs.current[i] = el; }}
                         onClick={() => {
+                            setZone("bottom-menu");
                             setActiveIndex(i);
                             router.push(buildHref(menu.path));
                         }}
                         className={`
                             cursor-pointer transition-all duration-200
-                            ${activeIndex === i ? "scale-110" : "opacity-60"}
+                            ${activeIndex === i && isBottomActive ? "scale-110" : ""}
+                            ${activeIndex === i && !isBottomActive ? "scale-105 opacity-80" : ""}
+                            ${activeIndex !== i ? "opacity-60" : ""}
                         `}
                     >
                         <div className="font-primary flex flex-col items-center gap-[.3vw]">
                             <div
                                 className={`
                                     p-[.5vw]
-                                    ${activeIndex === i ? "border-[.2vw] border-white rounded-[1vw] bg-[#252525]" : ""}
+                                    ${activeIndex === i && isBottomActive
+                                        ? "border-[.2vw] border-white rounded-[1vw] bg-[#252525]"
+                                        : activeIndex === i
+                                        ? "border-[.2vw] border-white/40 rounded-[1vw] bg-[#252525]/50"
+                                        : ""
+                                    }
                                 `}
                             >
                                 {menu.iconType === "svg" && menu.icon && (

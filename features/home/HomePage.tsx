@@ -5,11 +5,19 @@ import GmGreeting from "@/components/main/GmGreeting";
 import Image from "next/image";
 import { useDevice } from "@/providers/DeviceProvider";
 import { getValidImageUrlV2 } from "@/utils/getImageDriveUrl";
+import { useSimplePageDpad } from "@/lib/useSimplePageDpad";
+
+// Boundary D-pad (data-dpad-top-boundary) sekarang ditaruh DI DALAM
+// komponen <AdsButton />, bukan di halaman ini, karena AdsButton adalah
+// elemen focusable paling atas secara visual di Home. Lihat AdsButton.tsx.
 
 export default function Home() {
   const ctx = useDevice();
   const device = ctx?.device;
   const getContent = ctx?.getContent;
+
+  // Handle ArrowUp/Down saat zone === "content" untuk halaman tanpa navigasi internal
+  useSimplePageDpad();
 
   const greetingTitle = getContent?.("home_greeting_title");
   const greetingText  = getContent?.("home_greeting_text");
@@ -46,6 +54,10 @@ export default function Home() {
                 <div className="relative aspect-square w-[8vw] overflow-hidden rounded-[.5vw]">
                   <Image src="/images/qrcode-sample.png" alt="qrcode" fill className="object-cover" />
                 </div>
+                {/*
+                  Card WiFi ini SUDAH TIDAK jadi target fokus D-pad —
+                  boundary dipindah ke AdsButton (lihat AdsButton.tsx).
+                */}
                 <div className="font-primary text-white pt-[1vw]">
                   <p className="text-[1.2vw] leading-[120%] text-end mb-[.5vw]">
                     Scan QR Code<br />to connect Wi-Fi

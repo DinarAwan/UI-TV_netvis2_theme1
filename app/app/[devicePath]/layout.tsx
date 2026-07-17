@@ -1,5 +1,6 @@
 import { getDevice } from "@/lib/get-device";
 import { DeviceProvider } from "@/providers/DeviceProvider";
+import { DpadNavigationProvider } from "@/providers/DpadNavigationProvider";
 import Header from "@/components/main/Header";
 import BottomMenu from "@/components/main/BottomMenu";
 
@@ -22,9 +23,11 @@ export default async function Layout({
     <DeviceProvider
       device={result.data}
     >
-      <Header />
-      {children}
-      <BottomMenu />
+      <DpadNavigationProvider>
+        <Header />
+        {children}
+        <BottomMenu />
+      </DpadNavigationProvider>
     </DeviceProvider>
   );
 }
