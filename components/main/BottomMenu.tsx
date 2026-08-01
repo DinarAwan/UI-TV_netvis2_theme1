@@ -103,6 +103,9 @@ export default function BottomMenu() {
     const router = useRouter();
     const listRef = useRef<HTMLUListElement>(null);
     const itemRefs = useRef<(HTMLLIElement | null)[]>([]);
+    // Ref ke tombol asli di dalam tiap <li> — ini yang benar-benar menerima
+    // DOM focus (bukan <li>-nya, karena <li> tidak bisa di-focus).
+    const buttonRefs = useRef<(HTMLButtonElement | null)[]>([]);
     const pathname = usePathname();
 
     // D-pad zone navigation
@@ -192,8 +195,18 @@ export default function BottomMenu() {
 
     const isBottomActive = activeZone === "bottom-menu";
 
+    // Pindahkan DOM focus asli ke tombol yang sedang aktif setiap kali zone
+    // "bottom-menu" jadi aktif (termasuk saat GmGreeting ditutup, saat
+    // masuk dari Header/content lewat ArrowDown, dan saat activeIndex
+    // berubah karena ArrowLeft/Right).
+    useEffect(() => {
+        if (!isBottomActive) return;
+        const t = setTimeout(() => buttonRefs.current[activeIndex]?.focus(), 50);
+        return () => clearTimeout(t);
+    }, [isBottomActive, activeIndex]);
+
     return (
-        <section className="fixed bottom-0 z-50 w-full">
+        <section className="fixed bottom-[2vw] z-50 w-full">
             <ul
                 ref={listRef}
                 className="flex items-end gap-[3vw] pb-[2vw] overflow-x-auto overflow-y-hidden flex-nowrap w-screen px-[5vw] h-[12vw] scrollbar-hide"
@@ -202,19 +215,35 @@ export default function BottomMenu() {
                     <li
                         key={menu.id}
                         ref={(el) => { itemRefs.current[i] = el; }}
-                        onClick={() => {
-                            setZone("bottom-menu");
-                            setActiveIndex(i);
-                            router.push(buildHref(menu.path));
-                        }}
                         className={`
-                            cursor-pointer transition-all duration-200
+                            transition-all duration-200
                             ${activeIndex === i && isBottomActive ? "scale-110" : ""}
                             ${activeIndex === i && !isBottomActive ? "scale-105 opacity-80" : ""}
                             ${activeIndex !== i ? "opacity-60" : ""}
                         `}
                     >
-                        <div className="font-primary flex flex-col items-center gap-[.3vw]">
+                        <button
+                            ref={(el) => { buttonRefs.current[i] = el; }}
+                            type="button"
+                            tabIndex={-1}
+                            onClick={() => {
+                                setZone("bottom-menu");
+                                setActiveIndex(i);
+                                router.push(buildHref(menu.path));
+                            }}
+                            onKeyDown={(e) => {
+                                if (
+                                    e.key === "Enter" ||
+                                    e.key === "NumpadEnter" ||
+                                    e.key === "OK" ||
+                                    e.keyCode === 13
+                                ) {
+                                    e.preventDefault();
+                                    router.push(buildHref(menu.path));
+                                }
+                            }}
+                            className="font-primary flex flex-col items-center gap-[.3vw] cursor-pointer outline-none"
+                        >
                             <div
                                 className={`
                                     p-[.5vw]
@@ -253,7 +282,7 @@ export default function BottomMenu() {
                             >
                                 {menu.name}
                             </p>
-                        </div>
+                        </button>
                     </li>
                 ))}
             </ul>

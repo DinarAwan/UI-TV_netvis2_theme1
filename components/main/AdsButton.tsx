@@ -1,6 +1,7 @@
 "use client"
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useDpadNavigation } from "@/providers/DpadNavigationProvider";
 
 // Attribute yang sama dipakai Header.tsx buat nentuin titik masuk/keluar
 // navigasi D-pad antara Header <-> konten halaman Home. AdsButton adalah
@@ -10,6 +11,20 @@ const BOUNDARY_ATTR = "data-dpad-top-boundary";
 export default function AdsButton() {
     const [isOpen, setIsOpen] = useState(false);
     const [mounted, setMounted] = useState(false);
+    const triggerRef = useRef<HTMLButtonElement>(null);
+
+    // D-pad zone navigation
+    const { activeZone, isZone, setZone } = useDpadNavigation();
+
+    // Begitu zone "content" aktif (mis. dari Header ArrowDown, atau dari
+    // BottomMenu ArrowUp lewat useSimplePageDpad), pindahkan DOM focus asli
+    // ke tombol Offer ini — supaya OK dari remote benar-benar mengenainya.
+    useEffect(() => {
+        if (isZone("content") && !mounted) {
+            const t = setTimeout(() => triggerRef.current?.focus(), 50);
+            return () => clearTimeout(t);
+        }
+    }, [activeZone, mounted]);
 
     const openPopup = () => {
         // Penting: kalau popup udah kebuka, jangan lakuin apa-apa lagi.
@@ -22,11 +37,13 @@ export default function AdsButton() {
         // konsisten mau kebuka atau ketutup.
         if (mounted) return;
         setMounted(true);
+        setZone("modal"); // kunci zone selama popup promo terbuka
         requestAnimationFrame(() => setIsOpen(true));
     };
 
     const closePopup = () => {
         setIsOpen(false);
+        setZone("content"); // kembalikan zone, AdsButton akan di-focus lagi oleh effect di atas
         setTimeout(() => setMounted(false), 300);
     };
 
@@ -67,8 +84,10 @@ export default function AdsButton() {
     return (
         <>
             {/* Button  */}
-            <div className="fixed z-60 bottom-[12vw] right-[5vw]">
+            <div className="fixed z-60 bottom-[14vw] right-[5vw]">
                 <button
+                    ref={triggerRef}
+                    tabIndex={-1}
                     onClick={openPopup}
                     // FIX: <button> di WebView ini TIDAK otomatis menerjemahkan
                     // keydown Enter/OK jadi click (beda dari browser desktop biasa).
@@ -138,7 +157,7 @@ export default function AdsButton() {
                             <div className="h-[80%] aspect-square relative shadow-xl rounded-[.5vw] overflow-hidden">
                                 <Image src="https://i.pinimg.com/736x/91/59/2e/91592eb9ec276f933c405275027b099c.jpg" alt="Promo" fill className="object-cover object-center" />
                             </div>
-                            <p className="text-[1vw] bg-white/80 text-[#252525] inline-block py-[.5vw] px-[1vw] font-primary rounded-[.3vw]">Press “ OK ” to close popup</p>
+                            <AdsClosePrompt isOpen={isOpen} onClose={closePopup} onOkKey={isOkKey} />
                         </div>
 
                     </div>
@@ -146,4 +165,42 @@ export default function AdsButton() {
             )}
         </>
     )
+}
+
+// Tombol tutup di dalam popup promo. Dipisah jadi komponen kecil supaya bisa
+// auto-focus persis saat popup selesai animasi masuk (isOpen === true),
+// sama seperti pola yang dipakai GmGreeting.
+function AdsClosePrompt({
+    isOpen,
+    onClose,
+    onOkKey,
+}: {
+    isOpen: boolean;
+    onClose: () => void;
+    onOkKey: (e: { key: any; keyCode: number }) => boolean;
+}) {
+    const ref = useRef<HTMLButtonElement>(null);
+
+    useEffect(() => {
+        if (!isOpen) return;
+        const t = setTimeout(() => ref.current?.focus(), 50);
+        return () => clearTimeout(t);
+    }, [isOpen]);
+
+    return (
+        <button
+            ref={ref}
+            tabIndex={-1}
+            onClick={onClose}
+            onKeyDown={(e) => {
+                if (onOkKey(e)) {
+                    e.preventDefault();
+                    onClose();
+                }
+            }}
+            className="text-[1vw] bg-white/80 text-[#252525] inline-block py-[.5vw] px-[1vw] font-primary rounded-[.3vw] cursor-pointer outline-none focus-visible:ring-[.25vw] focus-visible:ring-yellow-400 transition-transform duration-150 focus-visible:scale-105"
+        >
+            Press “ OK ” to close popup
+        </button>
+    );
 }

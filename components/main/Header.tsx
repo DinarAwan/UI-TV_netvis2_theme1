@@ -247,6 +247,7 @@ export default function Header() {
                                         alt="Weather"
                                         width={40}
                                         height={40}
+                                        className="w-[3vw] object-contain"
                                     />
                                 )}
                                 <p className="text-[1.5vw]">

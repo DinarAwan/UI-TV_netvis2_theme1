@@ -1,5 +1,6 @@
 import AdsButton from "@/components/main/AdsButton";
 import GmGreeting from "@/components/main/GmGreeting";
+import RunningText from "@/components/main/RunningText";
 import Image from "next/image";
 
 export default function Home() {

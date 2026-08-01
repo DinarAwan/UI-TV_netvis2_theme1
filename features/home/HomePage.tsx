@@ -58,7 +58,7 @@ export default function Home() {
                   Card WiFi ini SUDAH TIDAK jadi target fokus D-pad —
                   boundary dipindah ke AdsButton (lihat AdsButton.tsx).
                 */}
-                <div className="font-primary text-white pt-[1vw]">
+                <div className="font-primary text-white pt-[1vw] mb-[5vw]">
                   <p className="text-[1.2vw] leading-[120%] text-end mb-[.5vw]">
                     Scan QR Code<br />to connect Wi-Fi
                   </p>

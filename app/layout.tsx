@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import Header from "@/components/main/Header";
 import BottomMenu from "@/components/main/BottomMenu";
+import RunningText from "@/components/main/RunningText";
 
 
 export const metadata: Metadata = {
@@ -18,6 +19,7 @@ export default function RootLayout({
     <html lang="en">
       <body>
         {children}
+        <RunningText />
       </body>
     </html>
   );

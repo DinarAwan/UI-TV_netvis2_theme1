@@ -61,6 +61,19 @@ export default function HotelInfoComponent() {
     // Sub-zona lokal halaman ini
     const [localZone, setLocalZone] = useState<LocalZone>("menu");
 
+    // Apakah user SUDAH pernah menavigasi masuk ke konten halaman ini via
+    // remote (menekan Up dari bottom-menu / Down dari header)? Sebelum ini
+    // true, tidak ada tombol menu yang boleh terlihat "aktif" — karena user
+    // belum melakukan aksi apa pun, hanya baru berpindah page.
+    const [hasInteracted, setHasInteracted] = useState(false);
+
+    // Fokus sub-slider: "prev" atau "next". Panah tidak langsung menjalankan
+    // slide saat di-highlight — hanya bergerak fokus. Slide baru jalan saat
+    // OK ditekan pada panah yang sedang fokus.
+    const [sliderFocus, setSliderFocus] = useState<"prev" | "next">("prev");
+    const prevBtnRef = useRef<HTMLButtonElement>(null);
+    const nextBtnRef = useRef<HTMLButtonElement>(null);
+
     const hotelInfoScreen = getContent?.("hotel_info_screen");
     const hotelInfoScrrenByDrive = getValidImageUrlV2(hotelInfoScreen);
 
@@ -212,6 +225,7 @@ export default function HotelInfoComponent() {
     // dan fokuskan tombol menu yang terakhir aktif.
     useEffect(() => {
         if (activeZone === "content") {
+            setHasInteracted(true); // sekarang baru boleh ada tombol yang tampil "aktif"
             setLocalZone("menu");
             // Fokus ke tombol menu yang sedang dipilih (sinkron dengan tab aktif)
             const idx = menuList.findIndex(m => m.value === active);
@@ -279,7 +293,8 @@ export default function HotelInfoComponent() {
 
                 if (e.key === "ArrowRight") {
                     e.preventDefault();
-                    // Pindah ke zona slider
+                    // Pindah ke zona slider — masuk lewat panah "prev" dulu
+                    setSliderFocus("prev");
                     setLocalZone("slider");
                     return;
                 }
@@ -303,18 +318,33 @@ export default function HotelInfoComponent() {
             if (localZone === "slider") {
                 if (e.key === "ArrowRight") {
                     e.preventDefault();
-                    swiperRef.current?.slideNext();
+                    // Cuma pindah fokus dari panah prev → next, tidak menjalankan slide
+                    setSliderFocus("next");
                     return;
                 }
 
                 if (e.key === "ArrowLeft") {
                     e.preventDefault();
-                    if (swiperRef.current && !swiperRef.current.isBeginning) {
-                        swiperRef.current.slidePrev();
+                    if (sliderFocus === "next") {
+                        // Dari panah next → mundur fokus ke panah prev
+                        setSliderFocus("prev");
                     } else {
-                        // Sudah di slide pertama → kembali ke zona menu
+                        // Sudah di panah prev → kembali ke zona menu
                         setLocalZone("menu");
                         menuButtonRefs.current[menuFocusIndex]?.focus();
+                    }
+                    return;
+                }
+
+                if (e.key === "Enter" || e.key === "OK" || e.keyCode === 13) {
+                    e.preventDefault();
+                    // Panah baru benar-benar menjalankan slide saat OK ditekan
+                    if (sliderFocus === "prev") {
+                        if (swiperRef.current && !swiperRef.current.isBeginning) {
+                            swiperRef.current.slidePrev();
+                        }
+                    } else {
+                        swiperRef.current?.slideNext();
                     }
                     return;
                 }
@@ -340,7 +370,7 @@ export default function HotelInfoComponent() {
 
         document.addEventListener("keydown", handleKeyDown);
         return () => document.removeEventListener("keydown", handleKeyDown);
-    }, [activeZone, localZone, menuFocusIndex, menuList, setZone]);
+    }, [activeZone, localZone, menuFocusIndex, menuList, setZone, sliderFocus]);
 
     // ── Sinkronkan swiperRef tiap tab berubah (karena Swiper di-unmount/remount) ──
     // Kita handle via onSwiper callback di setiap Swiper instance.
@@ -349,6 +379,22 @@ export default function HotelInfoComponent() {
     useEffect(() => {
         setLocalZone("menu");
     }, [active]);
+
+    // Pindahkan DOM focus asli ke panah prev/next setiap kali sub-zona
+    // "slider" aktif atau target fokusnya berganti. Dependensi `active`
+    // penting karena Swiper (dan tombol panahnya) di-unmount/remount tiap
+    // tab berganti, jadi ref lama sudah tidak valid dan harus difokus ulang.
+    useEffect(() => {
+        if (localZone !== "slider") return;
+        const t = setTimeout(() => {
+            if (sliderFocus === "prev") {
+                prevBtnRef.current?.focus();
+            } else {
+                nextBtnRef.current?.focus();
+            }
+        }, 50);
+        return () => clearTimeout(t);
+    }, [localZone, sliderFocus, active]);
 
     // Ketika global zone pertama kali masuk ke "content" (dari bottom-menu → ArrowUp),
     // set zone global ke "content" dan fokus ke menu pertama.
@@ -401,6 +447,7 @@ export default function HotelInfoComponent() {
                                             onClick={() => {
                                                 setActive(item.value);
                                                 setMenuFocusIndex(idx);
+                                                setHasInteracted(true);
                                                 // Klik mouse → masuk ke zona content > menu
                                                 setZone("content");
                                                 setLocalZone("menu");
@@ -408,7 +455,7 @@ export default function HotelInfoComponent() {
                                             className={`
                                                 border-[.15vw] border-[#252525] px-[1vw] py-[.3vw] rounded-[.5vw]
                                                 transition-all duration-300 outline-none
-                                                ${active === item.value ? "bg-[#252525] text-white" : "border-[#252525]/50"}
+                                                ${hasInteracted && active === item.value ? "bg-[#252525] text-white" : "border-[#252525]/50"}
                                                 ${isMenuZone && menuFocusIndex === idx
                                                     ? "ring-[.2vw] ring-offset-[.1vw] ring-[#252525]"
                                                     : ""
@@ -462,7 +509,7 @@ export default function HotelInfoComponent() {
                                                 </SwiperSlide>
                                             ))}
                                         </Swiper>
-                                        <SliderControls isSliderZone={isSliderZone} />
+                                        <SliderControls isSliderZone={isSliderZone} sliderFocus={sliderFocus} prevBtnRef={prevBtnRef} nextBtnRef={nextBtnRef} />
                                     </div>
                                 )}
 
@@ -500,7 +547,7 @@ export default function HotelInfoComponent() {
                                                 </SwiperSlide>
                                             ))}
                                         </Swiper>
-                                        <SliderControls isSliderZone={isSliderZone} />
+                                        <SliderControls isSliderZone={isSliderZone} sliderFocus={sliderFocus} prevBtnRef={prevBtnRef} nextBtnRef={nextBtnRef} />
                                     </div>
                                 )}
 
@@ -532,7 +579,7 @@ export default function HotelInfoComponent() {
                                                 </SwiperSlide>
                                             ))}
                                         </Swiper>
-                                        <SliderControls isSliderZone={isSliderZone} />
+                                        <SliderControls isSliderZone={isSliderZone} sliderFocus={sliderFocus} prevBtnRef={prevBtnRef} nextBtnRef={nextBtnRef} />
                                     </div>
                                 )}
 
@@ -564,7 +611,7 @@ export default function HotelInfoComponent() {
                                                 </SwiperSlide>
                                             ))}
                                         </Swiper>
-                                        <SliderControls isSliderZone={isSliderZone} />
+                                        <SliderControls isSliderZone={isSliderZone} sliderFocus={sliderFocus} prevBtnRef={prevBtnRef} nextBtnRef={nextBtnRef} />
                                     </div>
                                 )}
 
@@ -601,7 +648,7 @@ export default function HotelInfoComponent() {
                                                 </SwiperSlide>
                                             ))}
                                         </Swiper>
-                                        <SliderControls isSliderZone={isSliderZone} />
+                                        <SliderControls isSliderZone={isSliderZone} sliderFocus={sliderFocus} prevBtnRef={prevBtnRef} nextBtnRef={nextBtnRef} />
                                     </div>
                                 )}
 
@@ -633,7 +680,7 @@ export default function HotelInfoComponent() {
                                                 </SwiperSlide>
                                             ))}
                                         </Swiper>
-                                        <SliderControls isSliderZone={isSliderZone} />
+                                        <SliderControls isSliderZone={isSliderZone} sliderFocus={sliderFocus} prevBtnRef={prevBtnRef} nextBtnRef={nextBtnRef} />
                                     </div>
                                 )}
 
@@ -648,18 +695,33 @@ export default function HotelInfoComponent() {
 
 /**
  * Komponen tombol prev/next Swiper.
- * Terpisah agar lebih rapi. isSliderZone dipakai untuk highlight visual.
+ * Terpisah agar lebih rapi. Highlight hanya muncul di panah yang SEDANG
+ * jadi target fokus (sliderFocus), bukan keduanya sekaligus — dan slide
+ * baru benar-benar berjalan saat OK ditekan pada panah yang fokus itu
+ * (ditangani di handleKeyDown induk), bukan begitu panah di-highlight.
  */
-function SliderControls({ isSliderZone }: { isSliderZone: boolean }) {
+function SliderControls({
+    isSliderZone,
+    sliderFocus,
+    prevBtnRef,
+    nextBtnRef,
+}: {
+    isSliderZone: boolean;
+    sliderFocus: "prev" | "next";
+    prevBtnRef: React.RefObject<HTMLButtonElement | null>;
+    nextBtnRef: React.RefObject<HTMLButtonElement | null>;
+}) {
     return (
         <div className="absolute bottom-[8%] right-[4%] z-30 flex justify-end gap-[1vw]">
             <button
+                ref={prevBtnRef}
                 tabIndex={-1}
                 className={`
                     btn-prev-img border-[.15vw] border-white p-[.8vw] fill-white rounded-[.5vw]
                     transition-all duration-300 hover:bg-white hover:fill-black
+                    outline-none
                     [&.swiper-button-disabled]:opacity-30 [&.swiper-button-disabled]:pointer-events-none
-                    ${isSliderZone ? "bg-white/20" : ""}
+                    ${isSliderZone && sliderFocus === "prev" ? "bg-white/20 ring-[.2vw] ring-white" : ""}
                 `}
             >
                 <svg xmlns="http://www.w3.org/2000/svg" className="w-[2vw] h-[2vw]" viewBox="0 0 256 256">
@@ -667,12 +729,14 @@ function SliderControls({ isSliderZone }: { isSliderZone: boolean }) {
                 </svg>
             </button>
             <button
+                ref={nextBtnRef}
                 tabIndex={-1}
                 className={`
                     btn-next-img border-[.15vw] border-white p-[.8vw] fill-white rounded-[.5vw]
                     transition-all duration-300 hover:bg-white hover:fill-black
+                    outline-none
                     [&.swiper-button-disabled]:opacity-30 [&.swiper-button-disabled]:pointer-events-none
-                    ${isSliderZone ? "bg-white/20" : ""}
+                    ${isSliderZone && sliderFocus === "next" ? "bg-white/20 ring-[.2vw] ring-white" : ""}
                 `}
             >
                 <svg xmlns="http://www.w3.org/2000/svg" className="w-[2vw] h-[2vw]" viewBox="0 0 256 256">
