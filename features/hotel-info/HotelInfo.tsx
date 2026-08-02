@@ -535,7 +535,7 @@ export default function HotelInfoComponent() {
                                                             src={getValidImageUrlV2(item.image) ?? ""}
                                                             alt={item.title}
                                                             fill
-                                                            className="object-cover object-center z-[1]"
+                                                            className="object-cover object-center z-1"
                                                         />
                                                         <div className="w-full absolute bottom-0 font-primary z-2 p-[1vw] h-[30%] flex items-end bg-[linear-gradient(180deg,rgba(37,37,37,0)_0%,rgb(37_37_37/74%)_79%)]">
                                                             <div className="w-1/2">
