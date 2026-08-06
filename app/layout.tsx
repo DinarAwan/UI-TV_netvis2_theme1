@@ -1,9 +1,5 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import Header from "@/components/main/Header";
-import BottomMenu from "@/components/main/BottomMenu";
-import RunningText from "@/components/main/RunningText";
-
 
 export const metadata: Metadata = {
   title: "NetVision Theme One",
@@ -17,10 +13,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body>
-        {children}
-        <RunningText />
-      </body>
+      <body>{children}</body>
     </html>
   );
 }
