@@ -96,6 +96,13 @@ const MENUS = [
         iconType: "svg",
         icon: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="text-white w-[4vw] h-[4vw]"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M8.5 10a1.5 1.5 0 0 1 -1.5 -1.5a5.5 5.5 0 0 1 11 0v10.5a2 2 0 0 1 -2 2h-7a2 2 0 0 1 -2 -2v-2c0 -1.38 .71 -2.444 1.88 -3.175l4.424 -2.765c1.055 -.66 1.696 -1.316 1.696 -2.56a2.5 2.5 0 1 0 -5 0a1.5 1.5 0 0 1 -1.5 1.5" /></svg>'
     },
+    // {
+    //     id: 14,
+    //     name: "Tools",
+    //     path: "tools",
+    //     iconType: "svg",
+    //     icon: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="text-white w-[4vw] h-[4vw]"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M7 10h3v-3l-3.5 -3.5a6 6 0 0 1 8 8l6 6a2 2 0 0 1 -3 3l-6 -6a6 6 0 0 1 -8 -8l3.5 3.5" /></svg>'
+    // },
 ]
 
 export default function BottomMenu() {
@@ -103,6 +110,9 @@ export default function BottomMenu() {
     const router = useRouter();
     const listRef = useRef<HTMLUListElement>(null);
     const itemRefs = useRef<(HTMLLIElement | null)[]>([]);
+    // Ref ke tombol asli di dalam tiap <li> — ini yang benar-benar menerima
+    // DOM focus (bukan <li>-nya, karena <li> tidak bisa di-focus).
+    const buttonRefs = useRef<(HTMLButtonElement | null)[]>([]);
     const pathname = usePathname();
 
     // D-pad zone navigation
@@ -192,8 +202,18 @@ export default function BottomMenu() {
 
     const isBottomActive = activeZone === "bottom-menu";
 
+    // Pindahkan DOM focus asli ke tombol yang sedang aktif setiap kali zone
+    // "bottom-menu" jadi aktif (termasuk saat GmGreeting ditutup, saat
+    // masuk dari Header/content lewat ArrowDown, dan saat activeIndex
+    // berubah karena ArrowLeft/Right).
+    useEffect(() => {
+        if (!isBottomActive) return;
+        const t = setTimeout(() => buttonRefs.current[activeIndex]?.focus(), 50);
+        return () => clearTimeout(t);
+    }, [isBottomActive, activeIndex]);
+
     return (
-        <section className="fixed bottom-0 z-50 w-full">
+        <section className="fixed bottom-[2vw] z-50 w-full">
             <ul
                 ref={listRef}
                 className="flex items-end gap-[3vw] pb-[2vw] overflow-x-auto overflow-y-hidden flex-nowrap w-screen px-[5vw] h-[12vw] scrollbar-hide"
@@ -202,19 +222,35 @@ export default function BottomMenu() {
                     <li
                         key={menu.id}
                         ref={(el) => { itemRefs.current[i] = el; }}
-                        onClick={() => {
-                            setZone("bottom-menu");
-                            setActiveIndex(i);
-                            router.push(buildHref(menu.path));
-                        }}
                         className={`
-                            cursor-pointer transition-all duration-200
+                            transition-all duration-200
                             ${activeIndex === i && isBottomActive ? "scale-110" : ""}
                             ${activeIndex === i && !isBottomActive ? "scale-105 opacity-80" : ""}
                             ${activeIndex !== i ? "opacity-60" : ""}
                         `}
                     >
-                        <div className="font-primary flex flex-col items-center gap-[.3vw]">
+                        <button
+                            ref={(el) => { buttonRefs.current[i] = el; }}
+                            type="button"
+                            tabIndex={-1}
+                            onClick={() => {
+                                setZone("bottom-menu");
+                                setActiveIndex(i);
+                                router.push(buildHref(menu.path));
+                            }}
+                            onKeyDown={(e) => {
+                                if (
+                                    e.key === "Enter" ||
+                                    e.key === "NumpadEnter" ||
+                                    e.key === "OK" ||
+                                    e.keyCode === 13
+                                ) {
+                                    e.preventDefault();
+                                    router.push(buildHref(menu.path));
+                                }
+                            }}
+                            className="font-primary flex flex-col items-center gap-[.3vw] cursor-pointer outline-none"
+                        >
                             <div
                                 className={`
                                     p-[.5vw]
@@ -253,7 +289,7 @@ export default function BottomMenu() {
                             >
                                 {menu.name}
                             </p>
-                        </div>
+                        </button>
                     </li>
                 ))}
             </ul>

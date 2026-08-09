@@ -2,11 +2,11 @@ export async function getDevice(
   devicePath: string
 ) {
 
-     console.log({
-    TV_API_URL: process.env.TV_API_URL,
-    TV_API_USER: process.env.TV_API_USER,
-    TV_API_PASS: process.env.TV_API_PASS,
-  });
+  //    console.log({
+  //   TV_API_URL: process.env.TV_API_URL,
+  //   TV_API_USER: process.env.TV_API_USER,
+  //   TV_API_PASS: process.env.TV_API_PASS,
+  // });
   const credentials = Buffer.from(
     `${process.env.TV_API_USER}:${process.env.TV_API_PASS}`
   ).toString("base64");

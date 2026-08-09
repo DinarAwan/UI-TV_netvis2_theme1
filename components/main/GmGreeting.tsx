@@ -1,5 +1,6 @@
 "use client";
 import { useDevice } from "@/providers/DeviceProvider";
+import { useDpadNavigation } from "@/providers/DpadNavigationProvider";
 import { getValidImageUrlV2 } from "@/utils/getImageDriveUrl";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
@@ -7,7 +8,12 @@ import { useEffect, useRef, useState } from "react";
 export default function GmGreeting() {
     const [isOpen, setIsOpen] = useState(false);
     const [mounted, setMounted] = useState(false);
-    const okBtnRef = useRef<HTMLButtonElement>(null);
+    const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+    // D-pad zone navigation — popup ini mengunci zone ke "modal" selama
+    // terbuka, supaya BottomMenu/Header di baliknya tidak ikut merebut focus.
+    const { setZone } = useDpadNavigation();
+
       const ctx = useDevice();
   const device = ctx?.device;
   const getContent = ctx?.getContent;
@@ -21,44 +27,54 @@ export default function GmGreeting() {
   const gmImageByDrive = getValidImageUrlV2(gmImage);
 
 
-    // Show popup on mount — fokuskan tombol OK setelah animasi tampil
+    // Show popup on mount — kunci zone ke "modal" begitu popup ini muncul
     useEffect(() => {
         setMounted(true);
-        const timer = setTimeout(() => {
-            setIsOpen(true);
-            // Fokuskan tombol OK agar remote langsung bisa menutup popup
-            setTimeout(() => okBtnRef.current?.focus(), 50);
-        }, 20);
+        setZone("modal");
+        const timer = setTimeout(() => setIsOpen(true), 20);
         return () => clearTimeout(timer);
     }, []);
 
-    // Close popup
+    // Begitu popup selesai animasi masuk, pindahkan DOM focus ke tombol
+    // tutup — ini yang membuat tombol OK remote TV benar-benar mengenai
+    // tombol ini (bukan cuma tertangkap oleh listener window di bawah).
+    useEffect(() => {
+        if (!isOpen) return;
+        const t = setTimeout(() => closeButtonRef.current?.focus(), 50);
+        return () => clearTimeout(t);
+    }, [isOpen]);
+
+    // Close popup — lepaskan zone "modal" dan kembalikan fokus ke bottom-menu
     const closePopup = () => {
         setIsOpen(false);
+        setZone("bottom-menu");
         setTimeout(() => setMounted(false), 300); // wait exit animation
     };
 
-    // Listen Enter / OK from TV Remote — hanya aktif saat popup mounted
+    const isOkKey = (e: { key: any; keyCode: number }) =>
+        e.key === "Enter" ||
+        e.key === "NumpadEnter" ||
+        e.key === "OK" ||
+        e.key === "Escape" ||
+        e.keyCode === 13;
+
+    // Fallback: tetap dengarkan keydown di window, untuk remote yang
+    // mengirim event global alih-alih klik ke elemen yang sedang focus.
     useEffect(() => {
         if (!mounted) return;
 
         const handleKeyDown = (e: { key: any; keyCode: number; preventDefault: () => void; }) => {
-            const key = e.key;
-
-            if (
-                key === "Enter" ||
-                key === "NumpadEnter" ||
-                key === "OK" ||
-                key === "Escape" ||
-                e.keyCode === 13
-            ) {
+            if (isOkKey(e)) {
                 e.preventDefault();
                 closePopup();
             }
         };
 
         window.addEventListener("keydown", handleKeyDown);
-        return () => window.removeEventListener("keydown", handleKeyDown);
+
+        return () => {
+            window.removeEventListener("keydown", handleKeyDown);
+        };
     }, [mounted]);
 
     if (!mounted) return null;
@@ -115,30 +131,19 @@ export default function GmGreeting() {
                                 </div>
                             </div>
                         </div>
-                        {/* Tombol OK — jadi fokus utama saat popup muncul */}
                         <button
-                            ref={okBtnRef}
+                            ref={closeButtonRef}
+                            tabIndex={-1}
                             onClick={closePopup}
                             onKeyDown={(e) => {
-                                if (
-                                    e.key === "Enter" ||
-                                    e.key === "OK" ||
-                                    e.keyCode === 13
-                                ) {
+                                if (isOkKey(e)) {
                                     e.preventDefault();
                                     closePopup();
                                 }
                             }}
-                            tabIndex={0}
-                            className="
-                                text-[1vw] bg-white/80 text-[#252525] inline-block py-[.5vw] px-[2vw]
-                                font-primary rounded-[.3vw] cursor-pointer
-                                border-[.2vw] border-transparent
-                                transition-all duration-150
-                                focus:outline-none focus:border-[#252525] focus:bg-white focus:scale-105
-                            "
+                            className="text-[1vw] bg-white/80 text-[#252525] inline-block py-[.5vw] px-[1vw] font-primary rounded-[.3vw] cursor-pointer outline-none focus-visible:ring-[.25vw] focus-visible:ring-yellow-400 transition-transform duration-150 focus-visible:scale-105"
                         >
-                            Press <span className="font-bold">OK</span> to close
+                            Press “ OK ” to close popup
                         </button>
                     </div>
 
