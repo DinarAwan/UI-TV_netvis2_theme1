@@ -1,9 +1,9 @@
-// components/main/WarningWatcher.tsx
 "use client";
 
 import { useEffect, useRef, useState } from "react";
 import { useMessages } from "@/providers/MessageProvider";
 import WarningPopup from "@/components/main/WarningPopup";
+import { isMessageInPeriod } from "@/utils/isMessageInPeriod";
 
 const WARNING_CATEGORY = 3;
 
@@ -14,17 +14,20 @@ export default function WarningWatcher() {
     content: string;
   } | null>(null);
 
-  // Simpan id warning yang udah pernah ditampilkan, biar nggak muncul berulang tiap polling
   const shownIdsRef = useRef<Set<number>>(new Set());
 
   useEffect(() => {
     if (!ctx) return;
 
-    const warningLinks = ctx.messages.filter(
-      (link) => link.message.message_category === WARNING_CATEGORY
-    );
+    const warningLinks = ctx.messages.filter((link) => {
+      const isWarning = link.message.message_category === WARNING_CATEGORY;
+      const inPeriod = isMessageInPeriod(
+        link.message.start_date,
+        link.message.end_date
+      );
+      return isWarning && inPeriod;
+    });
 
-    // Cari warning yang belum pernah ditampilkan
     const newWarning = warningLinks.find(
       (link) => !shownIdsRef.current.has(link.message.id)
     );
