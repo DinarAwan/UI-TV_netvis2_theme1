@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { DpadNavigationProvider } from "@/providers/DpadNavigationProvider";
 
 export const metadata: Metadata = {
   title: "NetVision Theme One",
@@ -13,7 +14,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <DpadNavigationProvider>
+          {children}
+        </DpadNavigationProvider>
+      </body>
     </html>
   );
 }
