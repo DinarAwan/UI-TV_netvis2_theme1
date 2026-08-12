@@ -68,7 +68,7 @@ export default function RunningText() {
   if (!ctx) return null;
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-51 bg-yellow-700 text-white overflow-hidden py-[.3vw] font-primary border-t-[.1vw] border-white/30">
+    <div className="fixed bottom-0 left-0 right-0 z-51 bg-black/40 backdrop-blur-sm text-white overflow-hidden py-[.5vw] font-primary border-t-[.1vw] border-white/20">
       <div
         ref={trackRef}
         className="whitespace-nowrap inline-flex w-max will-change-transform"
