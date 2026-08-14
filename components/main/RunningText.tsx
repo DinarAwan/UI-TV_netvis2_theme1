@@ -50,7 +50,7 @@ export default function RunningText() {
     const track = trackRef.current;
     if (!track || repeated.length === 0) return;
 
-    const speed = 1;
+    const speed = 0.6;
     let frameId: number;
 
     const step = () => {

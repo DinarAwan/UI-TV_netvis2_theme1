@@ -7,7 +7,7 @@ import "swiper/css/pagination";
 import "swiper/css/navigation";
 import { Navigation } from "swiper/modules";
 import type { Swiper as SwiperType } from "swiper";
-import { useDevice } from "@/providers/DeviceProvider";
+import { useContentSource } from "@/lib/useContentSource";
 import { useDpadNavigation } from "@/providers/DpadNavigationProvider";
 import { getValidImageUrlV2 } from "@/utils/getImageDriveUrl";
 
@@ -43,6 +43,78 @@ type Policy = {
     image: string;
 }
 
+// Default data - hanya image saja
+const DEFAULT_OVERVIEW: OverviewSlide[] = [
+    {
+        title: "",
+        text: "",
+        image: "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?q=80&w=2670&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+    },
+    {
+        title: "",
+        text: "",
+        image: "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?q=80&w=2670&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+    },
+    {
+        title: "",
+        text: "",
+        image: "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?q=80&w=2670&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+    }
+];
+
+const DEFAULT_FACILITIES: HotelFacility[] = [
+    {
+        title: "",
+        text: "",
+        image: "https://images.unsplash.com/photo-1527142879-95b61a0b8226?q=80&w=1448&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+    },
+    {
+        title: "",
+        text: "",
+        image: "https://images.unsplash.com/photo-1542766788-a2f588f447ee?q=80&w=1476&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+    },
+    {
+        title: "",
+        text: "",
+        image: "https://images.unsplash.com/photo-1693578538512-fc66f318c833?q=80&w=1632&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+    }
+];
+
+const DEFAULT_ACCOMMODATIONS: Accommodation[] = [
+    {
+        sqm: "",
+        capacity: "",
+        bed_type: "",
+        view: "",
+        image: "https://images.unsplash.com/photo-1611892440504-42a792e24d32?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+    },
+    {
+        sqm: "",
+        capacity: "",
+        bed_type: "",
+        view: "",
+        image: "https://images.unsplash.com/photo-1729605412184-8d796f9c6f66?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+    }
+];
+
+const DEFAULT_POLICIES: Policy[] = [
+    { image: "https://images.unsplash.com/photo-1553369728-15ec6971afaf?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" },
+    { image: "https://images.unsplash.com/photo-1570039227212-8f057f4751e4?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" },
+    { image: "https://images.unsplash.com/photo-1585257546151-78041a410c25?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" }
+];
+
+const DEFAULT_AROUND_US: AroundUs[] = [
+    { title: "", image: "https://images.unsplash.com/photo-1571984405176-5958bd9ac31d?q=80&w=1632&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" },
+    { title: "", image: "https://images.unsplash.com/photo-1588625224664-a561c1f5f619?q=80&w=1374&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" },
+    { title: "", image: "https://images.unsplash.com/photo-1568906451957-71e1ab745cc2?q=80&w=1474&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" }
+];
+
+const DEFAULT_GALLERY: Galery[] = [
+    { image: "https://images.unsplash.com/photo-1529316275402-0462fcc4abd6?q=80&w=1471&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" },
+    { image: "https://images.unsplash.com/photo-1596178067639-5c6e68aea6dc?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" },
+    { image: "https://images.unsplash.com/photo-1732162933717-e87940716e10?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" }
+];
+
 // Sub-zona lokal di dalam halaman hotel-info:
 // "menu"   → fokus ada di daftar tab menu (kiri)
 // "slider" → fokus ada di tombol navigasi slider (kanan)
@@ -50,10 +122,10 @@ type LocalZone = "menu" | "slider";
 
 export default function HotelInfoComponent() {
 
-    const ctx = useDevice();
-    const device = ctx?.device;
-    const getContent = ctx?.getContent;
-    const activeLangId = ctx?.activeLangId;
+    // MODIFIKASI: Ganti useDevice() dengan useContentSource()
+    const source = useContentSource();
+    const getContent = source?.getContent;
+    const objectContents = source?.objectContents ?? [];
 
     // Integrasi dengan global D-pad zone provider
     const { activeZone, setZone } = useDpadNavigation();
@@ -77,10 +149,9 @@ export default function HotelInfoComponent() {
     const hotelInfoScreen = getContent?.("hotel_info_screen");
     const hotelInfoScrrenByDrive = getValidImageUrlV2(hotelInfoScreen);
 
-    // Filter lang aktif
-    const objectContents = (device?.profile?.object_contents ?? []).filter(
-        (item: any) => item.lang_id === activeLangId
-    );
+    // MODIFIKASI: Hapus filter lang_id karena objectContents sudah difilter
+    // oleh useContentSource
+    // objectContents sekarang langsung dari source.objectContents
 
     // ── Overview
     const overviewContents = objectContents.filter((item: any) =>
@@ -97,9 +168,13 @@ export default function HotelInfoComponent() {
         },
         {} as Record<string, OverviewSlide>
     );
-    const overviewData: OverviewSlide[] = Object.entries(overviewSlides)
+    const parsedOverviewData: OverviewSlide[] = Object.entries(overviewSlides)
         .sort(([a], [b]) => Number(a) - Number(b))
         .map(([, value]) => value as OverviewSlide);
+    
+    // Use default if no data - check if there's at least one item with a non-empty image
+    const hasOverviewData = parsedOverviewData.length > 0 && parsedOverviewData.some(item => item.image && item.image.trim() !== '');
+    const overviewData = hasOverviewData ? parsedOverviewData : DEFAULT_OVERVIEW;
 
     // ── Hotel Facilities
     const hotelFacilitiesContents = objectContents.filter((item: any) =>
@@ -116,9 +191,12 @@ export default function HotelInfoComponent() {
         },
         {} as Record<string, HotelFacility>
     );
-    const hotelFacilitiesData: HotelFacility[] = Object.entries(hotelFacilities)
+    const parsedFacilitiesData: HotelFacility[] = Object.entries(hotelFacilities)
         .sort(([a], [b]) => Number(a) - Number(b))
         .map(([, value]) => value as HotelFacility);
+    
+    const hasFacilitiesData = parsedFacilitiesData.length > 0 && parsedFacilitiesData.some(item => item.image && item.image.trim() !== '');
+    const hotelFacilitiesData = hasFacilitiesData ? parsedFacilitiesData : DEFAULT_FACILITIES;
 
     // ── Hotel Accommodation
     const AccomodationContents = objectContents.filter((item: any) =>
@@ -135,9 +213,12 @@ export default function HotelInfoComponent() {
         },
         {} as Record<string, Accommodation>
     );
-    const accommodationData: Accommodation[] = Object.entries(hotelAccommodation)
+    const parsedAccommodationData: Accommodation[] = Object.entries(hotelAccommodation)
         .sort(([a], [b]) => Number(a) - Number(b))
         .map(([, value]) => value as Accommodation);
+    
+    const hasAccommodationData = parsedAccommodationData.length > 0 && parsedAccommodationData.some(item => item.image && item.image.trim() !== '');
+    const accommodationData = hasAccommodationData ? parsedAccommodationData : DEFAULT_ACCOMMODATIONS;
 
     // ── Hotel Around Us
     const AroundUsContents = objectContents.filter((item: any) =>
@@ -154,9 +235,12 @@ export default function HotelInfoComponent() {
         },
         {} as Record<string, AroundUs>
     );
-    const aroundUsnData: AroundUs[] = Object.entries(hotelAroundUs)
+    const parsedAroundUsData: AroundUs[] = Object.entries(hotelAroundUs)
         .sort(([a], [b]) => Number(a) - Number(b))
         .map(([, value]) => value as AroundUs);
+    
+    const hasAroundUsData = parsedAroundUsData.length > 0 && parsedAroundUsData.some(item => item.image && item.image.trim() !== '');
+    const aroundUsnData = hasAroundUsData ? parsedAroundUsData : DEFAULT_AROUND_US;
 
     // ── Hotel Gallery
     const GaleryContents = objectContents.filter((item: any) =>
@@ -173,9 +257,12 @@ export default function HotelInfoComponent() {
         },
         {} as Record<string, Galery>
     );
-    const galeriData: Galery[] = Object.entries(hotelGalry)
+    const parsedGaleriData: Galery[] = Object.entries(hotelGalry)
         .sort(([a], [b]) => Number(a) - Number(b))
         .map(([, value]) => value as Galery);
+    
+    const hasGaleriData = parsedGaleriData.length > 0 && parsedGaleriData.some(item => item.image && item.image.trim() !== '');
+    const galeriData = hasGaleriData ? parsedGaleriData : DEFAULT_GALLERY;
 
     // ── Hotel Policy
     const PolicyContents = objectContents.filter((item: any) =>
@@ -192,9 +279,12 @@ export default function HotelInfoComponent() {
         },
         {} as Record<string, Policy>
     );
-    const policyData: Policy[] = Object.entries(hotelPolicy)
+    const parsedPolicyData: Policy[] = Object.entries(hotelPolicy)
         .sort(([a], [b]) => Number(a) - Number(b))
         .map(([, value]) => value as Policy);
+    
+    const hasPolicyData = parsedPolicyData.length > 0 && parsedPolicyData.some(item => item.image && item.image.trim() !== '');
+    const policyData = hasPolicyData ? parsedPolicyData : DEFAULT_POLICIES;
 
     // ── Tab state
     const [active, setActive] = useState("overview");
@@ -208,7 +298,7 @@ export default function HotelInfoComponent() {
 
     const menuList = [
         { value: "overview", label: menu1 || "Overview" },
-        { value: "hotel-facilities", label: menu2 || "Facilities" },
+        { value: "hotel-facilities", label: menu2 || "Hotel Facilities" },
         { value: "accommodations", label: menu3 || "Accommodations" },
         { value: "policies", label: menu4 || "Policies" },
         { value: "around-us", label: menu5 || "Around Us" },
@@ -494,17 +584,19 @@ export default function HotelInfoComponent() {
                                                 <SwiperSlide key={index}>
                                                     <div className="w-full h-full relative overflow-hidden rounded-[1vw]">
                                                         <Image
-                                                            src={getValidImageUrlV2(item.image) ?? ""}
-                                                            alt={item.title}
+                                                            src={getValidImageUrlV2(item.image) ?? item.image}
+                                                            alt="Overview"
                                                             fill
                                                             className="object-cover"
                                                         />
-                                                        <div className="w-full absolute bottom-0 p-[1vw] h-[30%] flex items-end bg-[linear-gradient(180deg,rgba(37,37,37,0)_0%,rgb(37_37_37/74%)_79%)]">
-                                                            <div className="w-1/2">
-                                                                <p className="text-white text-[1.5vw]">{item.title}</p>
-                                                                <p className="text-white text-[.8vw]">{item.text}</p>
+                                                        {item.title && item.text && (
+                                                            <div className="w-full absolute bottom-0 p-[1vw] h-[30%] flex items-end bg-[linear-gradient(180deg,rgba(37,37,37,0)_0%,rgb(37_37_37/74%)_79%)]">
+                                                                <div className="w-1/2">
+                                                                    <p className="text-white text-[1.5vw]">{item.title}</p>
+                                                                    <p className="text-white text-[.8vw]">{item.text}</p>
+                                                                </div>
                                                             </div>
-                                                        </div>
+                                                        )}
                                                     </div>
                                                 </SwiperSlide>
                                             ))}
@@ -532,17 +624,19 @@ export default function HotelInfoComponent() {
                                                 <SwiperSlide key={index}>
                                                     <div className="w-full h-full relative overflow-hidden rounded-[1vw]">
                                                         <Image
-                                                            src={getValidImageUrlV2(item.image) ?? ""}
-                                                            alt={item.title}
+                                                            src={getValidImageUrlV2(item.image) ?? item.image}
+                                                            alt="Facility"
                                                             fill
                                                             className="object-cover object-center z-1"
                                                         />
-                                                        <div className="w-full absolute bottom-0 font-primary z-2 p-[1vw] h-[30%] flex items-end bg-[linear-gradient(180deg,rgba(37,37,37,0)_0%,rgb(37_37_37/74%)_79%)]">
-                                                            <div className="w-1/2">
-                                                                <p className="text-white text-[1.5vw]">{item.title}</p>
-                                                                <p className="text-white text-[.8vw]">{item.text}</p>
+                                                        {item.title && item.text && (
+                                                            <div className="w-full absolute bottom-0 font-primary z-2 p-[1vw] h-[30%] flex items-end bg-[linear-gradient(180deg,rgba(37,37,37,0)_0%,rgb(37_37_37/74%)_79%)]">
+                                                                <div className="w-1/2">
+                                                                    <p className="text-white text-[1.5vw]">{item.title}</p>
+                                                                    <p className="text-white text-[.8vw]">{item.text}</p>
+                                                                </div>
                                                             </div>
-                                                        </div>
+                                                        )}
                                                     </div>
                                                 </SwiperSlide>
                                             ))}
@@ -570,8 +664,8 @@ export default function HotelInfoComponent() {
                                                 <SwiperSlide key={index}>
                                                     <div className="w-full h-full! bg-white relative overflow-hidden rounded-[1vw]">
                                                         <Image
-                                                            src={getValidImageUrlV2(item.image) ?? ""}
-                                                            alt="Images"
+                                                            src={getValidImageUrlV2(item.image) ?? item.image}
+                                                            alt="Accommodation"
                                                             fill
                                                             className="object-cover object-center z-1"
                                                         />
@@ -602,8 +696,8 @@ export default function HotelInfoComponent() {
                                                 <SwiperSlide key={index}>
                                                     <div className="w-full h-full! bg-white relative overflow-hidden rounded-[1vw]">
                                                         <Image
-                                                            src={getValidImageUrlV2(item.image) ?? "https://images.unsplash.com/photo-1529316275402-0462fcc4abd6?q=80&w=1471&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"}
-                                                            alt="Images"
+                                                            src={getValidImageUrlV2(item.image) ?? item.image}
+                                                            alt="Policy"
                                                             fill
                                                             className="object-cover object-center z-1"
                                                         />
@@ -634,16 +728,18 @@ export default function HotelInfoComponent() {
                                                 <SwiperSlide key={index}>
                                                     <div className="w-full h-full! bg-white relative overflow-hidden rounded-[1vw]">
                                                         <Image
-                                                            src={getValidImageUrlV2(item.image) ?? "https://images.unsplash.com/photo-1571984405176-5958bd9ac31d?q=80&w=1632&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"}
-                                                            alt="Images"
+                                                            src={getValidImageUrlV2(item.image) ?? item.image}
+                                                            alt="Around Us"
                                                             fill
                                                             className="object-cover object-center z-1"
                                                         />
-                                                        <div className="w-full absolute bottom-0 font-primary z-2 p-[1.5vw] h-[30%] flex items-end bg-[linear-gradient(180deg,rgba(37,37,37,0)_0%,rgb(37_37_37/74%)_79%)]">
-                                                            <div className="w-1/2">
-                                                                <p className="text-white text-[1.5vw]">{item.title}</p>
+                                                        {item.title && (
+                                                            <div className="w-full absolute bottom-0 font-primary z-2 p-[1.5vw] h-[30%] flex items-end bg-[linear-gradient(180deg,rgba(37,37,37,0)_0%,rgb(37_37_37/74%)_79%)]">
+                                                                <div className="w-1/2">
+                                                                    <p className="text-white text-[1.5vw]">{item.title}</p>
+                                                                </div>
                                                             </div>
-                                                        </div>
+                                                        )}
                                                     </div>
                                                 </SwiperSlide>
                                             ))}
@@ -671,8 +767,8 @@ export default function HotelInfoComponent() {
                                                 <SwiperSlide key={index}>
                                                     <div className="w-full h-full! bg-white relative overflow-hidden rounded-[1vw]">
                                                         <Image
-                                                            src={getValidImageUrlV2(item.image) ?? "https://images.unsplash.com/photo-1529316275402-0462fcc4abd6?q=80&w=1471&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"}
-                                                            alt="Images"
+                                                            src={getValidImageUrlV2(item.image) ?? item.image}
+                                                            alt="Gallery"
                                                             fill
                                                             className="object-cover object-center z-1"
                                                         />

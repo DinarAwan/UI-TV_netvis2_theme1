@@ -7,7 +7,7 @@ import "swiper/css/pagination";
 import "swiper/css/navigation";
 import { Navigation } from "swiper/modules";
 import type { Swiper as SwiperType } from "swiper";
-import { useDevice } from "@/providers/DeviceProvider";
+import { useContentSource } from "@/lib/useContentSource";
 import { useDpadNavigation } from "@/providers/DpadNavigationProvider";
 import { getValidImageUrlV2 } from "@/utils/getImageDriveUrl";
 
@@ -15,20 +15,30 @@ type TransportItem = {
     image: string;
 };
 
+// Default data - hanya image saja
+const DEFAULT_TRANSPORT: TransportItem[] = [
+    {
+        image: "/images/transport-promo.webp"
+    },
+    {
+        image: "/images/transport-promo2.webp"
+    },
+    {
+        image: "/images/transport-promo.webp"
+    }
+];
+
 export default function TransportComponent() {
     const [space, setSpace] = useState(0);
-    const ctx = useDevice();
-    const device = ctx?.device;
-    const getContent = ctx?.getContent;
-    const activeLangId = ctx?.activeLangId;
+    const source = useContentSource();
+    const getContent = source?.getContent;
 
     const transportScreen = getContent?.("transport_screen");
     const transportScreenByDrive = getValidImageUrlV2(transportScreen);
 
-    //filter berdasarkan langs yang aktif
-    const objectContents = (device?.profile?.object_contents ?? []).filter(
-        (item: any) => item.lang_id === activeLangId
-    );
+    // objectContents dari useContentSource udah difilter ikut activeLangId aktif,
+    // jadi di sini nggak perlu filter lang_id lagi
+    const objectContents = source?.objectContents ?? [];
 
     // ── Transport Items ────
     const transportContents = objectContents.filter((item: any) =>
@@ -47,9 +57,13 @@ export default function TransportComponent() {
         {} as Record<string, TransportItem>
     );
 
-    const transportData: TransportItem[] = Object.entries(transportItems)
+    const parsedTransportData: TransportItem[] = Object.entries(transportItems)
         .sort(([a], [b]) => Number(a) - Number(b))
         .map(([, value]) => value as TransportItem);
+
+    // Gunakan data dari sumber (device/profile) jika ada image, otherwise default
+    const hasTransportData = parsedTransportData.length > 0 && parsedTransportData.some(item => item.image && item.image.trim() !== '');
+    const transportData = hasTransportData ? parsedTransportData : DEFAULT_TRANSPORT;
 
     const slidesData: TransportItem[] = [...transportData, ...transportData];
 
@@ -170,7 +184,7 @@ export default function TransportComponent() {
                                 <SwiperSlide key={index}>
                                     <div className="w-full aspect-16/12 relative overflow-hidden rounded-[1vw]">
                                         <Image
-                                            src={getValidImageUrlV2(item.image) ?? ""}
+                                            src={getValidImageUrlV2(item.image) ?? item.image}
                                             alt={`Transport ${index + 1}`}
                                             fill
                                             className="object-cover z-1"

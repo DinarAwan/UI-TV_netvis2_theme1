@@ -7,7 +7,7 @@ import "swiper/css/pagination";
 import "swiper/css/navigation";
 import { Navigation } from "swiper/modules";
 import type { Swiper as SwiperType } from "swiper";
-import { useDevice } from "@/providers/DeviceProvider";
+import { useContentSource } from "@/lib/useContentSource";
 import { useDpadNavigation } from "@/providers/DpadNavigationProvider";
 import { getValidImageUrlV2 } from "@/utils/getImageDriveUrl";
 
@@ -15,20 +15,27 @@ type OffersItem = {
     image: string;
 };
 
+// Default data - hanya image saja
+const DEFAULT_OFFERS: OffersItem[] = [
+    {
+        image: "/images/spa-promo.webp"
+    },
+    {
+        image: "/images/spa-promo.webp"
+    },
+];
+
 export default function OffersContent() {
     const [space, setSpace] = useState(0);
-    const ctx = useDevice();
-    const device = ctx?.device;
-    const getContent = ctx?.getContent;
-    const activeLangId = ctx?.activeLangId;
+    const source = useContentSource();
+    const getContent = source?.getContent;
 
     const offersScreen = getContent?.("offers_screen");
     const offersScreenByDrive = getValidImageUrlV2(offersScreen);
 
-    // Filter object_contents berdasarkan lang aktif
-    const objectContents = (device?.profile?.object_contents ?? []).filter(
-        (item: any) => item.lang_id === activeLangId
-    );
+    // objectContents dari useContentSource udah difilter ikut activeLangId aktif,
+    // jadi di sini nggak perlu filter lang_id lagi
+    const objectContents = source?.objectContents ?? [];
 
     // ── Offers Items ────
     const offersContents = objectContents.filter((item: any) =>
@@ -47,9 +54,13 @@ export default function OffersContent() {
         {} as Record<string, OffersItem>
     );
 
-    const offersData: OffersItem[] = Object.entries(offersItems)
+    const parsedOffersData: OffersItem[] = Object.entries(offersItems)
         .sort(([a], [b]) => Number(a) - Number(b))
         .map(([, value]) => value as OffersItem);
+
+    // Gunakan data dari sumber (device/profile) jika ada image, otherwise default
+    const hasOffersData = parsedOffersData.length > 0 && parsedOffersData.some(item => item.image && item.image.trim() !== '');
+    const offersData = hasOffersData ? parsedOffersData : DEFAULT_OFFERS;
 
     const hasArrows = offersData.length > 2;
 
@@ -165,7 +176,7 @@ export default function OffersContent() {
                                 <SwiperSlide key={index}>
                                     <div className="w-full aspect-16/12 relative overflow-hidden rounded-[1vw]">
                                         <Image
-                                            src={getValidImageUrlV2(item.image) ?? ""}
+                                            src={getValidImageUrlV2(item.image) ?? item.image}
                                             alt={`Offer ${index + 1}`}
                                             fill
                                             className="object-cover z-1"

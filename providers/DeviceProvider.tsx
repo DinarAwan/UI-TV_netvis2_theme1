@@ -1,61 +1,83 @@
 "use client";
 
-import { createContext, useContext, useState } from "react";
-
-interface Lang {
-  id: number;
-  lang: string;
-  lang_short: string;
-  default: number;
-}
+import {
+  createContext,
+  useContext,
+  useState,
+  useMemo,
+  useCallback,
+} from "react";
+import { Lang, Device } from "@/types/object";
 
 interface DeviceContextType {
-  device: any;
+  device: Device | null;
+  langs: Lang[];
   activeLangId: number | null;
   setActiveLangId: (id: number) => void;
   getContent: (field: string) => string | null;
 }
 
-const DeviceContext = createContext<DeviceContextType | null>(null);
+// di-export biar bisa dibaca langsung (useContext) oleh hook gabungan
+// tanpa lewat useDevice(), lihat lib/useContentSource.ts
+export const DeviceContext = createContext<DeviceContextType | null>(null);
 
 export function DeviceProvider({
   children,
   device,
 }: {
   children: React.ReactNode;
-  device: any;
+  device: Device | null;
 }) {
   const langs: Lang[] = device?.property?.langs ?? [];
 
-  // Ambil default lang dari property, fallback ke lang pertama yang ada
-  const defaultLang = langs.find((l) => l.default === 1) ?? langs[0];
+  const defaultLang = useMemo(
+    () => langs.find((l) => l.default === 1) ?? langs[0] ?? null,
+    [langs]
+  );
 
   const [activeLangId, setActiveLangId] = useState<number | null>(
     defaultLang?.id ?? null
   );
 
-  // Helper getContent — otomatis pakai activeLangId
-  // Fallback: kalau lang aktif tidak punya konten, ambil dari lang lain yang tersedia
-  const getContent = (field: string): string | null => {
+  // Index object_contents sekali tiap `device` berubah, biar getContent()
+  // O(1) — bukan .filter() ulang tiap dipanggil (Home manggil ini berkali-kali per render)
+  const contentIndex = useMemo(() => {
+    const byFieldLang = new Map<string, string>();
+    const byFieldFallback = new Map<string, string>();
+
     const contents = device?.profile?.object_contents ?? [];
-    const matches = contents.filter((c: any) => c.object_field === field);
+    for (const c of contents) {
+      const key = `${c.object_field}:${c.lang_id}`;
+      byFieldLang.set(key, c.object_value);
 
-    if (matches.length === 0) return null;
+      if (!byFieldFallback.has(c.object_field)) {
+        byFieldFallback.set(c.object_field, c.object_value);
+      }
+    }
 
-    // Cari berdasarkan lang aktif
-    const preferred = matches.find((c: any) => c.lang_id === activeLangId);
-    if (preferred) return preferred.object_value;
+    return { byFieldLang, byFieldFallback };
+  }, [device]);
 
-    // Fallback ke entry pertama yang tersedia
-    return matches[0]?.object_value ?? null;
-  };
+  const getContent = useCallback(
+    (field: string): string | null => {
+      const preferred = contentIndex.byFieldLang.get(
+        `${field}:${activeLangId}`
+      );
+      if (preferred !== undefined) return preferred;
+
+      const fallback = contentIndex.byFieldFallback.get(field);
+      return fallback ?? null;
+    },
+    [contentIndex, activeLangId]
+  );
+
+  const value = useMemo<DeviceContextType>(
+    () => ({ device: device ?? null, langs, activeLangId, setActiveLangId, getContent }),
+    [device, langs, activeLangId, getContent]
+  );
 
   return (
-    <DeviceContext.Provider
-      value={{ device, activeLangId, setActiveLangId, getContent }}
-    >
-      {children}
-    </DeviceContext.Provider>
+    <DeviceContext.Provider value={value}>{children}</DeviceContext.Provider>
   );
 }
 

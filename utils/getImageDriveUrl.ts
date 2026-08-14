@@ -61,3 +61,8 @@ export const getValidVideoUrl = (url: string | null | undefined): { type: 'ifram
 
 //   return { type: 'video', src: url };
 // };
+
+export function getImageOrDefault(value: string | null | undefined, fallback: string): string {
+  const url = getValidImageUrlV2(value);
+  return url && url.trim() !== "" ? url : fallback;
+}

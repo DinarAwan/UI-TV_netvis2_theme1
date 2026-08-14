@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
-import { useDevice } from "@/providers/DeviceProvider";
+import { useContentSource } from "@/lib/useContentSource";
 import { useDpadNavigation } from "@/providers/DpadNavigationProvider";
 
 type CityItem = {
@@ -11,16 +11,49 @@ type CityItem = {
     image: string;
 };
 
-type ObjectContentItem = {
-    object_field: string;
-    object_value: string;
-    lang_id: string | number;
+// Default city data
+const DEFAULT_CITIES: CityItem[] = [
+    {
+        name: "Bali",
+        gmt: "8",
+        image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?q=80&w=738&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+    },
+    {
+        name: "Tokyo",
+        gmt: "9",
+        image: "https://images.unsplash.com/photo-1584660470766-20ac1a28c7fe?q=80&w=687&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+    },
+    {
+        name: "Beijing",
+        gmt: "8",
+        image: "https://images.unsplash.com/photo-1603120527222-33f28c2ce89e?q=80&w=754&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+    },
+    {
+        name: "Paris",
+        gmt: "1",
+        image: "https://images.unsplash.com/photo-1511739001486-6bfe10ce785f?q=80&w=687&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+    },
+    {
+        name: "Sydney",
+        gmt: "11",
+        image: "https://images.unsplash.com/photo-1709747373425-ac0312b95df2?q=80&w=536&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+    },
+    {
+        name: "New York",
+        gmt: "-5",
+        image: "https://images.unsplash.com/photo-1524099163253-32b7f0256868?q=80&w=687&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+    }
+];
+
+// Mapping lang_short (dari data property) -> ICU locale string
+// Tambahin entry baru di sini kalau properti nambah bahasa lain
+const LOCALE_MAP: Record<string, string> = {
+    en: "en-US",
+    id: "id-ID",
 };
 
 export default function InternationalTimeContent() {
-    const ctx = useDevice();
-    const device = ctx?.device;
-    const activeLangId = ctx?.activeLangId;
+    const source = useContentSource();
 
     // D-pad global zone
     const { activeZone, setZone } = useDpadNavigation();
@@ -32,12 +65,21 @@ export default function InternationalTimeContent() {
         return () => clearInterval(interval);
     }, []);
 
-    const cityData: CityItem[] = useMemo(() => {
-        const rawObjectContents = (device?.profile?.object_contents ?? []) as ObjectContentItem[];
-
-        const objectContents = rawObjectContents.filter(
-            (item) => item.lang_id === activeLangId
+    // Locale aktif, ikut activeLangId dari source. Fallback ke en-US
+    // kalau lang_short belum ke-mapping atau source belum ready.
+    const locale = useMemo(() => {
+        const activeLang = source?.langs.find(
+            (l) => l.id === source.activeLangId
         );
+        const short = activeLang?.lang_short?.toLowerCase();
+
+        return (short && LOCALE_MAP[short]) || "en-US";
+    }, [source]);
+
+    const cityData: CityItem[] = useMemo(() => {
+        // objectContents dari useContentSource udah difilter ikut activeLangId
+        // aktif, jadi di sini nggak perlu filter lang_id manual lagi
+        const objectContents = source?.objectContents ?? [];
 
         const cityContents = objectContents.filter((item) =>
             item.object_field.startsWith("city_")
@@ -64,10 +106,15 @@ export default function InternationalTimeContent() {
             {}
         );
 
-        return Object.entries(grouped)
+        const parsedData = Object.entries(grouped)
             .sort(([a], [b]) => Number(a) - Number(b))
             .map(([, value]) => value);
-    }, [device, activeLangId]);
+
+        // If no data from source, use default cities
+        return parsedData.length > 0 && parsedData.some(city => city.name)
+            ? parsedData
+            : DEFAULT_CITIES;
+    }, [source]);
 
     // ── D-pad handler: halaman ini tidak punya navigasi internal ──
     // ArrowUp → header, ArrowDown → bottom-menu
@@ -100,7 +147,7 @@ export default function InternationalTimeContent() {
     };
 
     const getTime = (gmt: string) =>
-        getOffsetDate(gmt).toLocaleTimeString("en-US", {
+        getOffsetDate(gmt).toLocaleTimeString(locale, {
             hour: "2-digit",
             minute: "2-digit",
             second: "2-digit",
@@ -108,7 +155,7 @@ export default function InternationalTimeContent() {
         });
 
     const getDate = (gmt: string) =>
-        getOffsetDate(gmt).toLocaleDateString("en-US", {
+        getOffsetDate(gmt).toLocaleDateString(locale, {
             weekday: "short",
             day: "2-digit",
             month: "long",
@@ -116,7 +163,7 @@ export default function InternationalTimeContent() {
         });
 
     const getDay = (gmt: string) =>
-        getOffsetDate(gmt).toLocaleDateString("en-US", {
+        getOffsetDate(gmt).toLocaleDateString(locale, {
             weekday: "long",
         });
 
@@ -149,7 +196,7 @@ export default function InternationalTimeContent() {
                                 <p className="text-[1vw] uppercase leading-[130%]">
                                     {getDay(city.gmt)}
                                     <br />
-                                    <span className="text-[1.5vw]">
+                                    <span className="text-[1vw]">
                                         {getDate(city.gmt)}
                                     </span>
                                 </p>

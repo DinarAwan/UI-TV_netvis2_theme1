@@ -3,26 +3,29 @@
 import AdsButton from "@/components/main/AdsButton";
 import GmGreeting from "@/components/main/GmGreeting";
 import Image from "next/image";
-import { useDevice } from "@/providers/DeviceProvider";
+import { useContentSource } from "@/lib/useContentSource";
 import { getValidImageUrlV2 } from "@/utils/getImageDriveUrl";
 import { useSimplePageDpad } from "@/lib/useSimplePageDpad";
 
-// Boundary D-pad (data-dpad-top-boundary) sekarang ditaruh DI DALAM
-// komponen <AdsButton />, bukan di halaman ini, karena AdsButton adalah
-// elemen focusable paling atas secara visual di Home. Lihat AdsButton.tsx.
+// Boundary D-pad (data-dpad-top-boundary) ditaruh DI DALAM <AdsButton />,
+// bukan di halaman ini. Lihat AdsButton.tsx.
 
 export default function Home() {
-  const ctx = useDevice();
-  const device = ctx?.device;
-  const getContent = ctx?.getContent;
+  const source = useContentSource();
 
   // Handle ArrowUp/Down saat zone === "content" untuk halaman tanpa navigasi internal
   useSimplePageDpad();
 
-  const greetingTitle = getContent?.("home_greeting_title");
-  const greetingText  = getContent?.("home_greeting_text");
-  const homeScreen    = getContent?.("home_screen");
-  const homeScrrenByDrive = getValidImageUrlV2(homeScreen);
+  const getContent = source?.getContent;
+  const propertyName = source?.propertyName;
+
+  const greetingTitle =
+    getContent?.("home_greeting_title") || propertyName || "Welcome To The Hotel";
+  const greetingText =
+    getContent?.("home_greeting_text") ||
+    "Welcome guest Room 1001. Hide away in spacious accommodation surrounded by lush greenery. Enjoy a more laidback pace of life while still enjoying access to Kuta and Seminyak, both a five-minute stroll along the beach in either direction.";
+  const homeScreen = getContent?.("home_screen");
+  const homeScreenByDrive = getValidImageUrlV2(homeScreen);
 
   return (
     <>
@@ -31,7 +34,10 @@ export default function Home() {
       <section className="aspect-video w-full bg-gray-600 relative">
         <div className="w-full h-full bg-[#252525] relative z-1">
           <Image
-            src={homeScrrenByDrive ?? "https://images.unsplash.com/photo-1540541338287-41700207dee6?q=80&w=2670&auto=format&fit=crop"}
+            src={
+              homeScreenByDrive ??
+              "https://images.unsplash.com/photo-1540541338287-41700207dee6?q=80&w=2670&auto=format&fit=crop"
+            }
             alt="Hero"
             fill
             className="object-cover"
@@ -43,7 +49,7 @@ export default function Home() {
               <div className="w-1/2">
                 <div className="text-white">
                   <p className="font-primary text-[3vw] mb-5 uppercase">
-                    {greetingTitle ?? device?.property?.name}
+                    {greetingTitle}
                   </p>
                   <p className="font-primary text-[1.4vw] font-light">
                     {greetingText}
@@ -52,7 +58,12 @@ export default function Home() {
               </div>
               <div className="w-1/2 flex flex-col items-end">
                 <div className="relative aspect-square w-[8vw] overflow-hidden rounded-[.5vw]">
-                  <Image src="/images/qrcode-sample.png" alt="qrcode" fill className="object-cover" />
+                  <Image
+                    src="/images/qrcode-sample.png"
+                    alt="qrcode"
+                    fill
+                    className="object-cover"
+                  />
                 </div>
                 {/*
                   Card WiFi ini SUDAH TIDAK jadi target fokus D-pad —
@@ -60,7 +71,9 @@ export default function Home() {
                 */}
                 <div className="font-primary text-white pt-[1vw] mb-[5vw]">
                   <p className="text-[1.2vw] leading-[120%] text-end mb-[.5vw]">
-                    Scan QR Code<br />to connect Wi-Fi
+                    Scan QR Code
+                    <br />
+                    to connect Wi-Fi
                   </p>
                   <div className="text-[.8vw] leading-[120%] text-end border-[0.1vw] border-white/50 py-[.5vw] px-[1vw] rounded-[.3vw]">
                     <p>SSID: Luxury Hotel</p>

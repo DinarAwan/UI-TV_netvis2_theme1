@@ -1,5 +1,5 @@
 "use client"
-import { useDevice } from "@/providers/DeviceProvider";
+import { useContentSource } from "@/lib/useContentSource";
 import { useDpadNavigation } from "@/providers/DpadNavigationProvider";
 import Image from "next/image"
 import { usePathname } from "next/navigation";
@@ -7,10 +7,9 @@ import { useEffect, useRef, useState } from "react";
 
 export default function Header() {
     const pathname = usePathname();
-    const ctx = useDevice();
-    const device = ctx?.device;
-    const activeLangId = ctx?.activeLangId;
-    const setActiveLangId = ctx?.setActiveLangId;
+    const source = useContentSource();
+    const activeLangId = source?.activeLangId;
+    const setActiveLangId = source?.setActiveLangId;
 
     // D-pad zone navigation
     const { activeZone, setZone } = useDpadNavigation();
@@ -21,7 +20,7 @@ export default function Header() {
         icon: string;
     } | null>(null);
 
-    const langs = device?.property?.langs ?? [];
+    const langs = source?.langs ?? [];
     const activeLang = langs.find((l: any) => l.id === activeLangId);
 
     const [showLangDropdown, setShowLangDropdown] = useState(false);
@@ -34,16 +33,19 @@ export default function Header() {
 
     const [time, setTime] = useState("");
 
-    const hasMultiLang = device?.profile?.object_profiles?.some(
-        (p: any) => p.multi_lang === 1
-    ) ?? false;
+    const hasMultiLang =
+        source?.objectProfiles?.some((p: any) => p.multi_lang === 1) ?? false;
 
     // Apakah ada tombol bahasa yang bisa difokus di header
     const hasLangButton = langs.length > 0 && hasMultiLang;
 
+    // Label kamar — di route /prev (preview theme) belum tentu attached ke kamar tertentu
+    const roomLabel =
+        source?.roomName || (source?.origin === "profile" ? "Room 000" : "Room 000");
+
     //weather
-    const lat = Number(device?.property?.latitude);
-    const long = Number(device?.property?.longitude);
+    const lat = source?.latitude ?? 0;
+    const long = source?.longitude ?? 0;
 
     const fetchWeather = async (forceRefresh = false) => {
         if (!lat || !long) return;
@@ -71,6 +73,7 @@ export default function Header() {
         fetchWeather(false);
         const interval = setInterval(() => fetchWeather(false), 30 * 60 * 1000);
         return () => clearInterval(interval);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [lat, long]);
 
     // Update waktu setiap detik
@@ -258,7 +261,7 @@ export default function Header() {
 
                         {/* Room */}
                         <div className="font-primary flex flex-col items-end justify-center border-r border-white/50 pr-[1vw] h-full">
-                            <p className="text-[1.4vw] font-medium">{device?.room?.name}</p>
+                            <p className="text-[1.4vw] font-medium">{roomLabel}</p>
                         </div>
 
                         {/* Date */}

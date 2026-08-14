@@ -14,18 +14,25 @@ export default function GmGreeting() {
     // terbuka, supaya BottomMenu/Header di baliknya tidak ikut merebut focus.
     const { setZone } = useDpadNavigation();
 
-      const ctx = useDevice();
-  const device = ctx?.device;
-  const getContent = ctx?.getContent;
+    const ctx = useDevice();
+    const device = ctx?.device;
+    const getContent = ctx?.getContent;
 
-  const greetingTitle = getContent?.("greeting_title");
-  const greetingText1  = getContent?.("greeting_text_1");
-  const greetingText2  = getContent?.("greeting_text_2");
-  const gmName  = getContent?.("gm_name");
-  const department  = getContent?.("department");
-  const gmImage   = getContent?.("gm_image");
-  const gmImageByDrive = getValidImageUrlV2(gmImage);
+    const greetingTitle = getContent?.("greeting_title");
+    const greetingText1 = getContent?.("greeting_text_1");
+    const greetingText2 = getContent?.("greeting_text_2");
+    const gmName = getContent?.("gm_name");
+    const department = getContent?.("department");
+    const gmImage = getContent?.("gm_image");
+    const gmImageByDrive = getValidImageUrlV2(gmImage);
 
+    // Default values jika tidak ada data dari device
+    const defaultTitle = "Dear Valued Guest";
+    const defaultText1 = "Lorem ipsum dolor sit amet consectetur adipisicing elit. Similique pariatur in hic fugit quae dicta iste rem aut accusamus culpa.";
+    const defaultText2 = "Lorem ipsum dolor sit amet consectetur adipisicing elit. Similique pariatur in hic fugit quae dicta iste rem aut accusamus culpa ex, ipsum aspernatur sunt qui accusantium voluptatum laudantium earum maiores soluta iure repudiandae. Eveniet sunt nemo suscipit ad, temporibus magni voluptas accusamus.";
+    const defaultGmName = "Yoga Ekatanaya";
+    const defaultDepartment = "General Manager";
+    const defaultImage = "https://images.unsplash.com/photo-1560250097-0b93528c311a?q=80&w=687&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D";
 
     // Show popup on mount — kunci zone ke "modal" begitu popup ini muncul
     useEffect(() => {
@@ -79,7 +86,6 @@ export default function GmGreeting() {
 
     if (!mounted) return null;
 
-
     return (
         <>
             <div className="fixed inset-0 z-65 flex items-center justify-center">
@@ -99,34 +105,30 @@ export default function GmGreeting() {
                     ${isOpen ? "scale-100 opacity-100" : "scale-90 opacity-0"}
                     `}
                 >
-                    {/* Close Button */}
-                    {/* <button
-                        onClick={closePopup}
-                        className="absolute top-[1vw] right-[1vw] text-gray-500 hover:text-black cursor-pointer"
-                    >
-                        <svg xmlns="http://www.w3.org/2000/svg" className="w-[2vw] h-[2vw] fill-[#252525]" viewBox="0 0 256 256"><path d="M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z"></path></svg>
-                    </button> */}
-
                     {/* Content */}
-
                     <div className="h-full w-full flex flex-col items-center gap-[1vw]">
                         <div className="flex w-full h-[90%] rounded-[.5vw] overflow-hidden">
                             <div className="w-1/2 h-full">
                                 <div className="w-full h-full relative">
-                                    <Image src={gmImageByDrive ?? "https://images.unsplash.com/photo-1560250097-0b93528c311a?q=80&w=687&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"} alt="GM" fill className="object-cover object-center" />
+                                    <Image 
+                                        src={gmImageByDrive ?? defaultImage} 
+                                        alt="GM" 
+                                        fill 
+                                        className="object-cover object-center" 
+                                    />
                                 </div>
                             </div>
                             <div className="w-1/2 h-full bg-white p-[2vw] flex items-center">
                                 <div className="font-primary">
-                                    <p className="text-[1.2vw] mb-[1vw]">{greetingTitle}</p>
-                                    <p className="text-[1vw] leading-[120%] mb-[1vw]">{greetingText1}</p>
-                                    <p className="text-[1vw] leading-[120%]">{greetingText2}</p>
+                                    <p className="text-[1.2vw] mb-[1vw]">{greetingTitle || defaultTitle}</p>
+                                    <p className="text-[1vw] leading-[120%] mb-[1vw]">{greetingText1 || defaultText1}</p>
+                                    <p className="text-[1vw] leading-[120%]">{greetingText2 || defaultText2}</p>
                                     <div className="mt-[2vw]">
                                         <div className="relative w-[10vw] h-[5vw]">
                                             <Image src="/images/ttd.webp" alt="Signature" fill className="object-contain" />
                                         </div>
-                                        <p className="text-[1.2vw]">{gmName}</p>
-                                        <p className="text-[1vw] leading-[120%]">{department}</p>
+                                        <p className="text-[1.2vw]">{gmName || defaultGmName}</p>
+                                        <p className="text-[1vw] leading-[120%]">{department || defaultDepartment}</p>
                                     </div>
                                 </div>
                             </div>
@@ -146,7 +148,6 @@ export default function GmGreeting() {
                             Press “ OK ” to close popup
                         </button>
                     </div>
-
                 </div>
             </div>
         </>

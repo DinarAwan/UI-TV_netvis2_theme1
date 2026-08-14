@@ -7,7 +7,7 @@ import "swiper/css/pagination";
 import "swiper/css/navigation";
 import { Navigation } from "swiper/modules";
 import type { Swiper as SwiperType } from "swiper";
-import { useDevice } from "@/providers/DeviceProvider";
+import { useContentSource } from "@/lib/useContentSource";
 import { useDpadNavigation } from "@/providers/DpadNavigationProvider";
 import { getValidImageUrlV2 } from "@/utils/getImageDriveUrl";
 
@@ -18,20 +18,57 @@ type DiningItem = {
     image: string;
 };
 
+// Default data - hanya image saja
+const DEFAULT_DINING: DiningItem[] = [
+    {
+        title: "",
+        text: "",
+        harga: "",
+        image: "https://images.unsplash.com/photo-1547928576-b822bc410bdf?q=80&w=1528&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+    },
+    {
+        title: "",
+        text: "",
+        harga: "",
+        image: "https://images.unsplash.com/photo-1706650616334-97875fae8521?q=80&w=1530&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+    },
+    {
+        title: "",
+        text: "",
+        harga: "",
+        image: "https://images.unsplash.com/photo-1607013251379-e6eecfffe234?q=80&w=1287&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+    },
+    {
+        title: "",
+        text: "",
+        harga: "",
+        image: "https://i.pinimg.com/1200x/9c/50/81/9c5081348d5c6741ba1ec1935077c425.jpg"
+    },
+    {
+        title: "",
+        text: "",
+        harga: "",
+        image: "https://i.pinimg.com/1200x/24/6c/66/246c667111538fd1ada780bc7d25e181.jpg"
+    },
+    {
+        title: "",
+        text: "",
+        harga: "",
+        image: "https://i.pinimg.com/1200x/b5/11/b6/b511b623a0da3737ece09da064fbcc62.jpg"
+    }
+];
+
 export default function DiningContent() {
     const [space, setSpace] = useState(0);
-    const ctx = useDevice();
-    const device = ctx?.device;
-    const getContent = ctx?.getContent;
-    const activeLangId = ctx?.activeLangId;
+    const source = useContentSource();
+    const getContent = source?.getContent;
 
     const hotelDiningScrren = getContent?.("dining_screen");
     const hotelDiningScrrenByDrive = getValidImageUrlV2(hotelDiningScrren);
 
-    // Filter object_contents berdasarkan lang aktif
-    const objectContents = (device?.profile?.object_contents ?? []).filter(
-        (item: any) => item.lang_id === activeLangId
-    );
+    // objectContents dari useContentSource udah difilter ikut activeLangId aktif,
+    // jadi di sini nggak perlu filter lang_id lagi
+    const objectContents = source?.objectContents ?? [];
 
     // ── Dining Items ────
     const diningContents = objectContents.filter((item: any) =>
@@ -50,13 +87,16 @@ export default function DiningContent() {
         {} as Record<string, DiningItem>
     );
 
-    const diningData: DiningItem[] = Object.entries(diningItems)
+    const parsedDiningData: DiningItem[] = Object.entries(diningItems)
         .sort(([a], [b]) => Number(a) - Number(b))
         .map(([, value]) => value as DiningItem);
 
+    // Gunakan data dari sumber (device/profile) jika ada image, otherwise default
+    const hasDiningData = parsedDiningData.length > 0 && parsedDiningData.some(item => item.image && item.image.trim() !== '');
+    const diningData = hasDiningData ? parsedDiningData : DEFAULT_DINING;
+
     // Karena data slide hanya 2 jadi digandakan untuk bisa bergeser
     const slidesData: DiningItem[] = [...diningData, ...diningData];
-    // const slidesData: DiningItem[] = [...diningData];
 
     // Navigasi arrow akan muncul jika data lebih dari 3
     const hasArrows = slidesData.length > 3;
@@ -151,7 +191,7 @@ export default function DiningContent() {
                 {/* Background */}
                 <div className="w-full h-full bg-[#252525] relative z-1">
                     <Image
-                        src={hotelDiningScrrenByDrive ?? ""}
+                        src={hotelDiningScrrenByDrive ?? "https://images.unsplash.com/photo-1567745219000-b99afacf5ef6?q=80&w=2670&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"}
                         alt="Hero"
                         fill
                         className="object-cover"
@@ -177,26 +217,29 @@ export default function DiningContent() {
                             <SwiperSlide key={index}>
                                 <div className="w-full h-full relative overflow-hidden rounded-[1vw]">
                                     <Image
-                                        src={getValidImageUrlV2(item.image) ?? ""}
-                                        alt={item.title}
+                                        src={getValidImageUrlV2(item.image) ?? item.image}
+                                        alt="Dining"
                                         fill
                                         className="object-cover z-1"
                                     />
-                                    {/* <div className="w-full absolute bottom-0 font-primary z-[2] px-[1vw] pb-[1.5vw] pt-[3vw] flex items-end justify-between bg-[linear-gradient(180deg,rgba(37,37,37,0)_0%,rgb(37_37_37/74%)_79%)]">
-                                        <div className="w-[70%]">
-                                            <p className="text-white text-[1.5vw] leading-[120%] mb-[.5vw]">
-                                                {item.title}
-                                            </p>
-                                            <p className="text-white text-[.8vw] leading-[120%]">
-                                                {item.text}
-                                            </p>
+                                    {/* Hanya tampilkan title/text/harga jika ada datanya */}
+                                    {item.title && item.text && item.harga && (
+                                        <div className="w-full absolute bottom-0 font-primary z-[2] px-[1vw] pb-[1.5vw] pt-[3vw] flex items-end justify-between bg-[linear-gradient(180deg,rgba(37,37,37,0)_0%,rgb(37_37_37/74%)_79%)]">
+                                            <div className="w-[70%]">
+                                                <p className="text-white text-[1.5vw] leading-[120%] mb-[.5vw]">
+                                                    {item.title}
+                                                </p>
+                                                <p className="text-white text-[.8vw] leading-[120%]">
+                                                    {item.text}
+                                                </p>
+                                            </div>
+                                            <div className="w-[25%] font-primary text-white text-[1.5vw] text-end">
+                                                <p className="leading-[100%]">
+                                                    <span className="text-[1vw]">IDR</span> {item.harga}K
+                                                </p>
+                                            </div>
                                         </div>
-                                        <div className="w-[25%] font-primary text-white text-[1.5vw] text-end">
-                                            <p className="leading-[100%]">
-                                                <span className="text-[1vw]">IDR</span> {item.harga}K
-                                            </p>
-                                        </div>
-                                    </div> */}
+                                    )}
                                 </div>
                             </SwiperSlide>
                             ))}
